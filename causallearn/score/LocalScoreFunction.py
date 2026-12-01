@@ -292,7 +292,7 @@ def local_score_cv_general(
         H0 = (
             np.eye(T) - np.ones((T, T)) / T
         )  # for centering of the data in feature space
-        Kx = H0 * Kx * H0  # kernel matrix for X
+        Kx = H0 @ Kx @ H0  # kernel matrix for X
 
         # eig_Kx, eix = eigdec((Kx + Kx.T)/2, np.min([400, math.floor(T/2)]), evals_only=False)   # /2
         # IIx = np.where(eig_Kx > np.max(eig_Kx) * Thresh)[0]
@@ -321,7 +321,7 @@ def local_score_cv_general(
         H0 = (
             np.eye(T) - np.ones((T, T)) / T
         )  # for centering of the data in feature space
-        Kpa = H0 * Kpa * H0  # kernel matrix for PA
+        Kpa = H0 @ Kpa @ H0  # kernel matrix for PA
 
         CV = 0
         for kk in range(k):
@@ -437,7 +437,7 @@ def local_score_cv_general(
         H0 = np.eye(T) - np.ones((T, T)) / (
             T
         )  # for centering of the data in feature space
-        Kx = H0 * Kx * H0  # kernel matrix for X
+        Kx = H0 @ Kx @ H0  # kernel matrix for X
 
         # eig_Kx, eix = eigdec((Kx + Kx.T) / 2, np.min([400, math.floor(T / 2)]), evals_only=False)  # /2
         # IIx = np.where(eig_Kx > np.max(eig_Kx) * Thresh)[0]
@@ -550,7 +550,7 @@ def local_score_cv_multi(
         H0 = np.eye(T) - np.ones((T, T)) / (
             T
         )  # for centering of the data in feature space
-        Kx = H0 * Kx * H0  # kernel matrix for X
+        Kx = H0 @ Kx @ H0  # kernel matrix for X
 
         # set the kernel for PA
         Kpa = np.ones((T, T), dtype=np.float64)
@@ -571,7 +571,7 @@ def local_score_cv_multi(
         H0 = np.eye(T) - np.ones((T, T)) / (
             T
         )  # for centering of the data in feature space
-        Kpa = H0 * Kpa * H0  # kernel matrix for PA
+        Kpa = H0 @ Kpa @ H0  # kernel matrix for PA
 
         CV = 0
         for kk in range(k):
@@ -687,7 +687,7 @@ def local_score_cv_multi(
         H0 = np.eye(T) - np.ones((T, T)) / (
             T
         )  # for centering of the data in feature space
-        Kx = H0 * Kx * H0  # kernel matrix for X
+        Kx = H0 @ Kx @ H0  # kernel matrix for X
 
         CV = 0
         for kk in range(k):
@@ -782,7 +782,7 @@ def local_score_marginal_general(
     theta = 1 / (width**2)
     H = np.eye(T) - np.ones((T, T)) / T
     Kx, _ = kernel(X, X, (theta, 1))
-    Kx = H * Kx * H
+    Kx = H @ Kx @ H
 
     Thresh = 1e-5
     eig_Kx, eix = eigdec(
@@ -886,7 +886,7 @@ def local_score_marginal_multi(
     theta = 1 / (widthX**2)
     H = np.eye(T) - np.ones((T, T)) / T
     Kx, _ = kernel(X, X, (theta, 1))
-    Kx = H * Kx * H
+    Kx = H @ Kx @ H
 
     Thresh = 1e-5
     eig_Kx, eix = eigdec(
