@@ -2,6 +2,7 @@ import math
 from typing import Any, Dict, List, Tuple
 
 import pandas as pd
+from scipy.special import xlogy
 from causallearn.utils.ScoreUtils import *
 from numpy import ndarray
 
@@ -216,11 +217,12 @@ def local_score_BDeu(Data: ndarray, i: int, PAi: List[int], parameters=None) -> 
         Nijk_map = {"": pd.DataFrame({xi_col: xi_vals, "times": xi_counts})}
 
     BDeu_score = 0
-    # first term
+    # A single variable has no candidate edges. Otherwise use 0 log 0 = 0
+    # for an empty set of present or absent edges at the prior boundaries.
     vm = Data.shape[1] - 1
-    BDeu_score += len(PAi) * np.log(structure_prior / vm) + (vm - len(PAi)) * np.log(
-        1 - (structure_prior / vm)
-    )
+    if vm > 0:
+        p = structure_prior / vm
+        BDeu_score += xlogy(len(PAi), p) + xlogy(vm - len(PAi), 1 - p)
 
     # second term
     for pa in range(len(Nij_map_keys_list)):

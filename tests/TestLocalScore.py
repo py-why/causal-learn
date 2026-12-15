@@ -112,3 +112,16 @@ class TestLocalScore(unittest.TestCase):
         v = localScoreClass.score(0, [2])
 
         assert q < v < p
+
+    def test_BDeu_structure_prior_boundaries(self):
+        data = np.array([[0, 0], [1, 1]])
+        params = {"sample_prior": 1, "structure_prior": 0, "r_i_map": {0: 2, 1: 2}}
+        with np.errstate(divide="raise", invalid="raise"):
+            # With one observation per parent state, each outcome has probability 1/2.
+            self.assertAlmostEqual(local_score_BDeu(data, 0, [1]), np.log(1 / 4))
+            self.assertEqual(local_score_BDeu(data, 0, []), -np.inf)
+
+            # With no parents the second, different outcome has probability 1/4.
+            self.assertAlmostEqual(local_score_BDeu(data, 0, [], params), np.log(1 / 8))
+            self.assertEqual(local_score_BDeu(data, 0, [1], params), -np.inf)
+            self.assertAlmostEqual(local_score_BDeu(data[:, :1], 0, []), np.log(1 / 8))
