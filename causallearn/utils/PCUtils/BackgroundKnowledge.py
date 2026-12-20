@@ -127,6 +127,10 @@ class BackgroundKnowledge(object):
             raise TypeError('tier must be a non-negative integer. tier = ' + str(tier))
 
         self._ensure_tiers(tier)
+        if node in self.tier_value_map:
+            old_tier = self.tier_value_map[node]
+            if old_tier != tier and node in self.tier_map.get(old_tier, set()):
+                self.tier_map[old_tier].remove(node)
         self.tier_map.get(tier).add(node)
         self.tier_value_map[node] = tier
 
@@ -315,8 +319,8 @@ class BackgroundKnowledge(object):
         self._ensure_tiers(tier)
         if self.tier_map.get(tier).__contains__(node):
             self.tier_map.get(tier).remove(node)
-        if self.tier_value_map.keys().__contains__(node):
-            self.tier_value_map.pop(node)
+            if self.tier_value_map.get(node) == tier:
+                self.tier_value_map.pop(node)
 
         return self
 

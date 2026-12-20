@@ -93,6 +93,29 @@ class TestPC(unittest.TestCase):
         assert not bk.tier_value_map.keys().__contains__(node1)
         assert not bk.is_forbidden(node1, node2)
 
+    def test_move_node_between_tiers(self):
+        node1 = GraphNode('spam')
+        node2 = GraphNode('ham')
+
+        bk = BackgroundKnowledge().add_node_to_tier(node1, 1).add_node_to_tier(node2, 2)
+        bk.add_node_to_tier(node1, 2)
+
+        assert node1 not in bk.tier_map[1]
+        assert node1 in bk.tier_map[2]
+        assert bk.is_in_which_tier(node1) == 2
+        assert not bk.is_forbidden(node2, node1)
+
+    def test_remove_node_from_wrong_tier_preserves_state(self):
+        node1 = GraphNode('spam')
+        node2 = GraphNode('ham')
+
+        bk = BackgroundKnowledge().add_node_to_tier(node1, 1).add_node_to_tier(node2, 2)
+        bk.remove_node_from_tier(node1, 2)
+
+        assert node1 in bk.tier_map[1]
+        assert bk.is_in_which_tier(node1) == 1
+        assert bk.is_forbidden(node2, node1)
+
     def test_forbid_allow_within_tier(self):
         node1 = GraphNode('spam')
         node2 = GraphNode('ham')
