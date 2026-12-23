@@ -85,6 +85,51 @@ class TestCITDataFingerprint(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Regenerate the cache'):
                 CIT(self.data, 'fisherz', cache_path=path)
 
+    def test_kernel_methods_cannot_reuse_each_others_pvalues(self):
+        data = self.data[:20]
+        methods = ['kci', 'fastkci', 'rcit']
+        with tempfile.TemporaryDirectory() as directory:
+            for method in methods:
+                path = os.path.join(directory, method + '.json')
+                test = CIT(data, method, cache_path=path)
+                key = test.get_formatted_XYZ_and_cachekey([0], [1], None)[-1]
+                test.pvalue_cache[key] = 0.25
+                test.SAVE_CACHE_CYCLE_SECONDS = 0
+                test.save_to_local_cache()
+                self.assertEqual(CIT(data, method, cache_path=path)(0, 1), 0.25)
+                for other in set(methods) - {method}:
+                    with self.subTest(method=method, other=other):
+                        with self.assertRaisesRegex(ValueError, 'method'):
+                            CIT(data, other, cache_path=path)
+
+    def test_changed_parameters_or_missing_metadata_reject_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, 'cache.json')
+            test = CIT(self.data[:20], 'kci', cache_path=path, kernelX='Linear')
+            test(0, 1)
+            test.SAVE_CACHE_CYCLE_SECONDS = 0
+            test.save_to_local_cache()
+            with self.assertRaisesRegex(ValueError, 'parameters'):
+                CIT(self.data[:20], 'kci', cache_path=path, kernelX='Gaussian')
+            with open(path) as stream:
+                saved = json.load(stream)
+            self.assertEqual(saved, test.pvalue_cache)
+            for key in ['method_name', 'parameters_hash']:
+                with open(path, 'w') as stream:
+                    json.dump({k: v for k, v in saved.items() if k != key}, stream)
+                with self.assertRaises(ValueError):
+                    CIT(self.data[:20], 'kci', cache_path=path, kernelX='Linear')
+
+    def test_missingness_correction_reuses_only_the_uncorrected_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, 'cache.json')
+            first = CIT(self.data, 'mc_fisherz', cache_path=path)
+            p = first.mv_fisherz(0, 1)
+            first.mv_fisherz.SAVE_CACHE_CYCLE_SECONDS = 0
+            first.mv_fisherz.save_to_local_cache()
+            second = CIT(self.data, 'mc_fisherz', cache_path=path)
+            self.assertEqual(second.mv_fisherz.pvalue_cache['0;1'], p)
+
 
 if __name__ == '__main__':
     unittest.main()
