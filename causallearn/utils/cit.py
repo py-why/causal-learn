@@ -114,18 +114,20 @@ class CIT_Base(object):
             assert cache_path.endswith('.json'), "Cache must be stored as .json file."
             if os.path.exists(cache_path):
                 with codecs.open(cache_path, 'r') as fin: self.pvalue_cache = json.load(fin)
-                if self.pvalue_cache['data_hash'] != self.data_hash:
+                if not isinstance(self.pvalue_cache, dict) or self.pvalue_cache.get('data_hash') != self.data_hash:
                     raise ValueError("Data hash mismatch. Regenerate the cache with the current data and library version.")
-            else: os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+            else:
+                os.makedirs(os.path.dirname(cache_path) or '.', exist_ok=True)
 
     def check_cache_method_consistent(self, method_name, parameters_hash):
         self.method = method_name
-        if method_name not in self.pvalue_cache:
-            self.pvalue_cache['method_name'] = method_name # a newly created cache
-            self.pvalue_cache['parameters_hash'] = parameters_hash
-        else:
-            assert self.pvalue_cache['method_name'] == method_name, "CI test method name mismatch." # a loaded cache
-            assert self.pvalue_cache['parameters_hash'] == parameters_hash, "CI test method parameters mismatch."
+        cache = self.pvalue_cache
+        if cache.keys() == {'data_hash'}:
+            cache.update(method_name=method_name, parameters_hash=parameters_hash)
+        elif cache.get('method_name') != method_name:
+            raise ValueError("CI test method mismatch. Use a separate cache for each test.")
+        elif 'parameters_hash' not in cache or cache['parameters_hash'] != parameters_hash:
+            raise ValueError("CI test parameters mismatch. Use a separate cache for each configuration.")
 
     def assert_input_data_is_valid(self, allow_nan=False, allow_inf=False):
         assert allow_nan or not np.isnan(self.data).any(), "Input data contains NaN. Please check."
@@ -166,7 +168,7 @@ class CIT_Base(object):
         # every time when cit is called, auto save to local cache.
         self.save_to_local_cache()
 
-        METHODS_SUPPORTING_MULTIDIM_DATA = ["kci"]
+        METHODS_SUPPORTING_MULTIDIM_DATA = [kci, fastkci, rcit]
         if condition_set is None: condition_set = []
         # 'int' to convert np.*int* to built-in int; 'set' to remove duplicates; sorted for hashing
         condition_set = sorted(set(map(int, condition_set)))
@@ -265,7 +267,7 @@ class FastKCI(CIT_Base):
         kci_ci_kwargs = {k: v for k, v in kwargs.items() if k in
                          ['K', 'J', 'alpha', 'use_gp']}
         self.check_cache_method_consistent(
-            'kci', hashlib.md5(json.dumps(kci_ci_kwargs, sort_keys=True).encode('utf-8')).hexdigest())
+            fastkci, hashlib.md5(json.dumps(kci_ci_kwargs, sort_keys=True).encode('utf-8')).hexdigest())
         self.assert_input_data_is_valid()
         self.kci_ui = FastKCI_UInd(**kci_ui_kwargs)
         self.kci_ci = FastKCI_CInd(**kci_ci_kwargs)
@@ -287,7 +289,7 @@ class RCIT(CIT_Base):
         rcit_kwargs = {k: v for k, v in kwargs.items() if k in
                        ['approx', 'num_f', 'num_f2', 'rcit']}
         self.check_cache_method_consistent(
-            'kci', hashlib.md5(json.dumps(rcit_kwargs, sort_keys=True).encode('utf-8')).hexdigest())
+            rcit, hashlib.md5(json.dumps(rcit_kwargs, sort_keys=True).encode('utf-8')).hexdigest())
         self.assert_input_data_is_valid()
         self.rit = RCIT_UInd(**rit_kwargs)
         self.rcit = RCIT_CInd(**rcit_kwargs)
@@ -499,12 +501,13 @@ class MV_FisherZ(CIT_Base):
         return p
 
 class MC_FisherZ(CIT_Base):
-    def __init__(self, data, **kwargs):
-        # no cache for MC_FisherZ, since skel and prt_m is provided for each test.
+    def __init__(self, data, cache_path=None, **kwargs):
+        # Only the nested test can persist results. Corrected queries also
+        # depend on the current skeleton and missingness model.
         super().__init__(data, **kwargs)
         self.check_cache_method_consistent('mc_fisherz', NO_SPECIFIED_PARAMETERS_MSG)
         self.assert_input_data_is_valid(allow_nan=True)
-        self.mv_fisherz = MV_FisherZ(data, **kwargs)
+        self.mv_fisherz = MV_FisherZ(data, cache_path=cache_path, **kwargs)
 
     def __call__(self, X, Y, condition_set, skel, prt_m):
         """Perform an independent test using Fisher-Z's test with test-wise deletion and missingness correction
@@ -575,7 +578,17 @@ class D_Separation(CIT_Base):
         true_dag:   nx.DiGraph object, the true DAG
         '''
         super().__init__(data, **kwargs)  # data is just a placeholder, not used in D_Separation
-        self.check_cache_method_consistent('d_separation', NO_SPECIFIED_PARAMETERS_MSG)
+        parameters_hash = NO_SPECIFIED_PARAMETERS_MSG
+        if self.cache_path is not None:
+            # The data array is only a placeholder. Keep observed column
+            # indices fixed and assign local indices to any latent nodes.
+            node_ids = {i: i for i in range(self.num_features)}
+            for node in true_dag:
+                node_ids.setdefault(node, len(node_ids))
+            nodes = sorted(node_ids[n] for n in true_dag)
+            edges = sorted((node_ids[u], node_ids[v]) for u, v in true_dag.edges())
+            parameters_hash = hashlib.sha256(json.dumps((nodes, edges)).encode('utf-8')).hexdigest()
+        self.check_cache_method_consistent('d_separation', parameters_hash)
         self.true_dag = true_dag
         import networkx as nx; global nx
         # import networkx here violates PEP8; but we want to prevent unnecessary import at the top (it's only used here)

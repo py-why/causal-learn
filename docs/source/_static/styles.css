@@ -1,0 +1,4 @@
+/* Keep the home page's consecutive tables of contents together. */
+#contents .toctree-wrapper:first-of-type ul {
+    margin-bottom: 0;
+}

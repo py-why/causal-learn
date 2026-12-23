@@ -9,7 +9,6 @@ from tqdm.auto import tqdm
 from causallearn.graph.GeneralGraph import GeneralGraph
 from causallearn.graph.GraphClass import CausalGraph
 from causallearn.graph.Node import Node
-from causallearn.utils.PCUtils.Helper import append_value
 from causallearn.utils.cit import *
 from causallearn.utils.PCUtils.BackgroundKnowledge import BackgroundKnowledge
 
@@ -47,7 +46,7 @@ def fas(data: ndarray, nodes: List[Node], independence_test_method: CIT_Base, al
     Returns
     -------
     graph: Causal graph skeleton, where graph.graph[i,j] = graph.graph[j,i] = -1 indicates i --- j.
-    sep_sets: Separated sets of graph
+    sep_sets: Separating sets found by independence tests. Pairs removed solely by knowledge are absent.
     test_results: Results of conditional independence tests
     """
     ## ------- check parameters ------------
@@ -94,22 +93,9 @@ def fas(data: ndarray, nodes: List[Node], independence_test_method: CIT_Base, al
             if len(Neigh_x) < current_depth - 1:
                 continue
             for y in Neigh_x:
-                sepsets = set()
-                if (knowledge is not None and
-                    knowledge.is_forbidden(cg.G.nodes[x], cg.G.nodes[y])
-                    and knowledge.is_forbidden(cg.G.nodes[y], cg.G.nodes[x])):
-                    if not stable:
-                        remove_if_exists(x, y)
-                        remove_if_exists(y, x)
-                        append_value(cg.sepset, x, y, ())
-                        append_value(cg.sepset, y, x, ())
-                        sep_sets[(x, y)] = set()
-                        sep_sets[(y, x)] = set()
-                        break
-                    else:
-                        edge_removal.add((x, y))  # after all conditioning sets at
-                        edge_removal.add((y, x))  # depth l have been considered
-
+                forbidden = (knowledge is not None and
+                             knowledge.is_forbidden(cg.G.nodes[x], cg.G.nodes[y]) and
+                             knowledge.is_forbidden(cg.G.nodes[y], cg.G.nodes[x]))
                 Neigh_x_noy = np.delete(Neigh_x, np.where(Neigh_x == y))
                 for S in combinations(Neigh_x_noy, current_depth):
                     p = cg.ci_test(x, y, S)
@@ -117,31 +103,21 @@ def fas(data: ndarray, nodes: List[Node], independence_test_method: CIT_Base, al
                     if p > alpha:
                         if verbose:
                             print('%d ind %d | %s with p-value %f\n' % (x, y, S, p))
+                        # A genuine marginal independence contributes an empty
+                        # set. A removal by knowledge alone contributes nothing.
+                        sep_sets.setdefault((x, y), set()).update(S)
+                        sep_sets.setdefault((y, x), set()).update(S)
                         if not stable:
-                            remove_if_exists(x, y)
-                            remove_if_exists(y, x)
-                            append_value(cg.sepset, x, y, S)
-                            append_value(cg.sepset, y, x, S)
-                            sep_sets[(x, y)] = set(S)
-                            sep_sets[(y, x)] = set(S)
                             break
-                        else:
-                            edge_removal.add((x, y))  # after all conditioning sets at
-                            edge_removal.add((y, x))  # depth l have been considered
-                            for s in S:
-                                sepsets.add(s)
+                    elif verbose:
+                        print('%d dep %d | %s with p-value %f\n' % (x, y, S, p))
+                if forbidden or (x, y) in sep_sets:
+                    if stable:
+                        edge_removal.add((x, y))
                     else:
-                        if verbose:
-                            print('%d dep %d | %s with p-value %f\n' % (x, y, S, p))
-                append_value(cg.sepset, x, y, tuple(sepsets))
-                append_value(cg.sepset, y, x, tuple(sepsets))
+                        remove_if_exists(x, y)
 
         for (x, y) in edge_removal:
             remove_if_exists(x, y)
-            if cg.sepset[x, y] is not None:
-                origin_set = set(l_in for l_out in cg.sepset[x, y]
-                                 for l_in in l_out)
-                sep_sets[(x, y)] = origin_set
-                sep_sets[(y, x)] = origin_set
 
     return cg.G, sep_sets, test_results
