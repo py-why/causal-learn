@@ -27,6 +27,7 @@ Contents
    :maxdepth: 2
 
    getting_started
+   release_notes
 
 .. toctree::
    :maxdepth: 3
