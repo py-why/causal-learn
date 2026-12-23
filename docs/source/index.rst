@@ -3,16 +3,22 @@
    You can adapt this file completely to your liking, but it should at least
    contain the root `toctree` directive.
 
-Welcome to causal-learn's documentation!
+Causal discovery with causal-learn
 ==================================
 
-**causal-learn** is a Python translation and extension of the Tetrad java code.  It offers the implementations of
-up-to-date causal discovery methods as well as *simple* and
-*intuitive* APIs.
+Use causal-learn to estimate causal graphs from data, test conditional
+independence and compare graph structures in Python. The
+:doc:`getting_started` guide walks through installation and a first
+example with the PC algorithm.
 
 .. note::
 
-   This project is under active development. For source code, please kindly refer to our `GitHub Repository <https://github.com/cmu-phil/causal-learn>`_.
+   If you saved independence test results with version 0.1.4.8 or earlier,
+   use a new cache file. Earlier versions could treat different datasets
+   as identical. See :ref:`Advanced Usages` for details.
+
+Source code and issue tracking are on
+`GitHub <https://github.com/py-why/causal-learn>`_.
 
 Contents
 ========

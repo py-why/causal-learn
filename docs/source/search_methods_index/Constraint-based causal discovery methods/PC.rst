@@ -37,7 +37,7 @@ Usage
     # cg.to_nx_graph()
     # cg.draw_nx_graph(skel=False)
 
-Visualization using pydot is recommended. If specific label names are needed, please refer to this `usage example <https://github.com/cmu-phil/causal-learn/blob/main/tests/TestGraphVisualization.py>`_ (e.g., 'cg.draw_pydot_graph(labels=["A", "B", "C"])' or 'GraphUtils.to_pydot(cg.G, labels=["A", "B", "C"])').
+Visualization using pydot is recommended. If specific label names are needed, please refer to this `usage example <https://github.com/py-why/causal-learn/blob/main/tests/TestGraphVisualization.py>`_ (e.g., 'cg.draw_pydot_graph(labels=["A", "B", "C"])' or 'GraphUtils.to_pydot(cg.G, labels=["A", "B", "C"])').
 
 .. _Advanced Usages:
 
@@ -49,22 +49,32 @@ Advanced Usages
 
     from causallearn.search.ConstraintBased.PC import pc
     from causallearn.utils.cit import kci
-    cg = pc(data, 0.05, kci, kernelZ='Polynomial', approx=False, est_width='median', ...)
+    cg = pc(data, 0.05, kci, kernelZ='Polynomial', approx=False, est_width='median')
 
-+ If your graph is big and/or your independence test is slow (e.g., KCI), you may want to cache the p-value results to a local checkpoint. Then by reading values from this local checkpoint, no more repeated calculation will be wasted to resume from checkpoint / just finetune some PC parameters. This can be achieved by specifying :code:`cache_path`. E.g.,
++ Reuse p-values from an earlier run by specifying a JSON cache file.
+  The same test results can help compare different collider orientation rules.
 
   .. code-block:: python
 
-        citest_cache_file = "/my/path/to/citest_cache_dataname_kci.json"    # .json file
-        cg1 = pc(data, 0.05, kci, cache_path=citest_cache_file)             # after the long run
+      from causallearn.search.ConstraintBased.PC import pc
 
-        # just finetune uc_rule. p-values are reused, and thus cg2 is done in almost no time.
-        cg2 = pc(data, 0.05, kci, cache_path=citest_cache_file, uc_rule=1)
-  ..
+      path = "./cache/my_dataset_kci.json"
+      cg1 = pc(data, indep_test="kci", cache_path=path)
+      cg2 = pc(data, indep_test="kci", cache_path=path, uc_rule=1)
 
-  If :code:`cache_path` does not exist in your local file system, a new one will be created. Otherwise, the cache will be first loaded from the json file to the CIT class and used during the runtime. Note that 1) data hash and parameters hash will first be checked at loading to ensure consistency, and 2) during runtime, the cache will be saved to the local file every 30 seconds.
+  The test loads an existing cache when it starts. During a run, it saves
+  a checkpoint when a query arrives more than 30 seconds after the last
+  save or initialization. Short runs may finish before the first save.
 
-  The data fingerprint includes every array value, its shape and dtype. It is independent of NumPy print options and array memory layout. Older caches used a fingerprint of the displayed array, which could omit values; these caches are rejected and must be regenerated (remove the old cache or use a new path).
+  **Use a separate file for each dataset, test, and test configuration.**
+  Built-in statistical tests reject a cache if the data fingerprint, test
+  name or recorded parameters differ. For example, KCI, FastKCI and RCIT
+  each require their own cache file.
+
+  The data fingerprint covers all values, the shape and the dtype of the
+  array used by the test. It is independent of NumPy print settings and
+  memory layout. Older caches relied on the displayed array, which could
+  omit values. To regenerate a rejected cache, use a new file path.
 
 + The above advanced usages also apply to other constraint-based methods, e.g., FCI and CDNOD.
 
@@ -93,20 +103,55 @@ and n_features is the number of features.
        - 1: run maxP [3]_. Orient an unshielded triple X-Y-Z as a collider with an additional CI test.
        - 2: run definiteMaxP [3]_. Orient only the definite colliders in the skeleton and keep track of all the definite non-colliders as well.
 
-**uc_priority**: rule of resolving conflicts between unshielded colliders. Default: 2.
-       - -1: whatever is default in uc_rule.
-       - 0: overwrite.
-       - 1: orient bi-directed.
-       - 2: prioritize existing colliders.
-       - 3: prioritize stronger colliders.
-       - 4: prioritize stronger* colliders.
+**uc_priority** controls how PC resolves conflicting orientations of
+unshielded colliders. The default is ``2``.
+
+- ``-1`` uses the selected rule's default priority, which is ``3`` for
+  ``uc_sepset`` and ``maxp``, and ``4`` for ``definite_maxp``.
+- ``0`` overwrites earlier orientations.
+- ``1`` makes the disputed edge bidirected.
+- ``2`` keeps existing orientations and skips conflicting candidates.
+- ``3`` and ``4`` rank candidates before applying the conflict check in
+  ``2``. With ``uc_rule=2``, priorities ``0`` and ``1`` are unavailable.
+
+For each candidate :math:`X \to Y \leftarrow Z`, PC tests the independence
+of :math:`X` and :math:`Z` given sets :math:`S` drawn from the neighbors
+of either endpoint. Conditioning on the collider :math:`Y` opens the
+path through it. The two ranking heuristics use this property differently.
+
+- Priority ``3`` takes the maximum p-value over sets containing :math:`Y`
+  and processes the smallest maximum first. A small maximum means that
+  all those tests gave small p-values.
+- Priority ``4`` takes the maximum p-value over sets excluding :math:`Y`
+  and processes the largest maximum first. A large maximum means at least
+  one such set gave a large p-value.
+
+These rankings help decide which candidate to orient first when two
+candidates imply opposite directions for a shared edge. The p-values
+do not measure the probability that a triple is a collider.
 
 **mvpc**: use missing-value PC or not. Default: False.
 
 **correction_name**. Missing value correction if using missing-value PC. Default: 'MV_Crtn_Fisher_Z'
 
-**background_knowledge**: class BackgroundKnowledge. Add prior edges according to assigned causal connections. Default: None.
-For detailed usage, please kindly refer to its `usage example <https://github.com/cmu-phil/causal-learn/blob/main/tests/TestBackgroundKnowledge.py>`_.
+**background_knowledge** accepts a ``BackgroundKnowledge`` instance.
+Forbidding ``X -> Y`` still allows ``Y -> X``. To exclude the adjacency,
+forbid both directions. Use the node names supplied to ``pc``, or
+``X1``, ``X2``, and so on if you use the default names.
+
+.. code-block:: python
+
+    from causallearn.graph.GraphNode import GraphNode
+    from causallearn.utils.PCUtils.BackgroundKnowledge import BackgroundKnowledge
+
+    x, y = GraphNode("X1"), GraphNode("X2")
+    bk = BackgroundKnowledge()
+    bk.add_forbidden_by_node(x, y)
+    bk.add_forbidden_by_node(y, x)
+    cg = pc(data, background_knowledge=bk)
+
+
+For detailed usage, please kindly refer to its `usage example <https://github.com/py-why/causal-learn/blob/main/tests/TestBackgroundKnowledge.py>`_.
 
 **verbose**: True iff verbose output should be printed. Default: False.
 

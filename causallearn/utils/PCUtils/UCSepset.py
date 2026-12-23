@@ -21,8 +21,8 @@ def uc_sepset(cg: CausalGraph, priority: int = 3,
            0: overwrite
            1: orient bi-directed
            2. prioritize existing colliders
-           3. prioritize stronger colliders
-           4. prioritize stronger* colliers
+           3. smallest maximum p-value first, conditioning sets include the middle node
+           4. largest maximum p-value first, conditioning sets exclude the middle node
     background_knowledge : artificial background background_knowledge
 
     Returns
@@ -113,13 +113,13 @@ def uc_sepset(cg: CausalGraph, priority: int = 3,
         return cg_new
 
     else:
-        if priority == 3:  # 3. Order colliders by p_{xz|y} in ascending order
+        if priority == 3:  # 3. Smallest max p(X, Z | S) first for sets S containing Y
             for (x, y, z) in R0:
                 cond = cg_new.find_cond_sets_with_mid(x, z, y)
                 UC_dict[(x, y, z)] = max([cg_new.ci_test(x, z, S) for S in cond])
             UC_dict = sort_dict_ascending(UC_dict)
 
-        else:  # 4. Order colliders by p_{xy|not y} in descending order
+        else:  # 4. Largest max p(X, Z | S) first for sets S excluding Y
             for (x, y, z) in R0:
                 cond = cg_new.find_cond_sets_without_mid(x, z, y)
                 UC_dict[(x, y, z)] = max([cg_new.ci_test(x, z, S) for S in cond])
@@ -158,8 +158,8 @@ def maxp(cg: CausalGraph, priority: int = 3, background_knowledge: BackgroundKno
            0: overwrite
            1: orient bi-directed
            2. prioritize existing colliders
-           3. prioritize stronger colliders
-           4. prioritize stronger* colliers
+           3. smallest maximum p-value first, conditioning sets include the middle node
+           4. largest maximum p-value first, conditioning sets exclude the middle node
     background_knowledge : artificial background background_knowledge
 
     Returns
@@ -254,9 +254,9 @@ def maxp(cg: CausalGraph, priority: int = 3, background_knowledge: BackgroundKno
         return cg_new
 
     else:
-        if priority == 3:  # 3. Order colliders by p_{xz|y} in ascending order
+        if priority == 3:  # 3. Smallest max p(X, Z | S) first for sets S containing Y
             UC_dict = sort_dict_ascending(UC_dict)
-        else:  # 4. Order colliders by p_{xz|not y} in descending order
+        else:  # 4. Largest max p(X, Z | S) first for sets S excluding Y
             UC_dict = sort_dict_ascending(UC_dict, True)
 
         for (x, y, z) in UC_dict.keys():
@@ -290,12 +290,10 @@ def definite_maxp(cg: CausalGraph, alpha: float, priority: int = 4,
     Parameters
     ----------
     cg : a CausalGraph object
-    priority : rule of resolving conflicts between unshielded colliders (default = 3)
-           0: overwrite
-           1: orient bi-directed
+    priority : rule of resolving conflicts between unshielded colliders (default = 4)
            2. prioritize existing colliders
-           3. prioritize stronger colliders
-           4. prioritize stronger* colliers
+           3. smallest maximum p-value first, conditioning sets include the middle node
+           4. largest maximum p-value first, conditioning sets exclude the middle node
     background_knowledge : artificial background background_knowledge
 
     Returns
@@ -355,9 +353,9 @@ def definite_maxp(cg: CausalGraph, alpha: float, priority: int = 4,
         elif nuc_bool:
             cg_new.definite_non_UC.append((x, y, z))
 
-    if priority == 3:  # 3. Order colliders by p_{xz|y} in ascending order
+    if priority == 3:  # 3. Smallest max p(X, Z | S) first for sets S containing Y
         UC_dict = sort_dict_ascending(UC_dict)
-    elif priority == 4:  # 4. Order colliders by p_{xz|not y} in descending order
+    elif priority == 4:  # 4. Largest max p(X, Z | S) first for sets S excluding Y
         UC_dict = sort_dict_ascending(UC_dict, True)
 
     for (x, y, z) in UC_dict.keys():

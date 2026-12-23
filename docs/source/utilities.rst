@@ -1,6 +1,10 @@
+:orphan:
+
 =============
 Utilities
 =============
+
+For the current documentation, see :doc:`/utilities_index/index`.
 
 Graph operations
 --------------------------------------------------
