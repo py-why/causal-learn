@@ -8,13 +8,14 @@ from causallearn.utils.cit import CIT
 
 class TestCIT(unittest.TestCase):
     def test_fisherz_singularity_problem(self):
-        X1 = X2 = np.random.normal(size=1000)
-        X = np.array([X1, X2]).T
+        # Unit sample variance makes the duplicate columns exactly singular.
+        x = np.array([-1., -1., 0., 1., 1.])
+        X = np.column_stack((x, x))
 
         cit = CIT(data=X, method='fisherz')
 
-        with self.assertRaises(ValueError) as context:
-            cit.fisherz(0, 1, tuple())
+        with self.assertRaisesRegex(ValueError, "correlation matrix is singular"):
+            cit(0, 1, ())
 
     def test_pandas_nullable_dtypes(self):
         # DataFrames with nullable dtypes (Float64, Int64) give object arrays in numpy
