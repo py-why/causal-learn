@@ -103,6 +103,54 @@ class TestFCI(unittest.TestCase):
             self.assertEqual(graph.get_endpoint(nodes[target], nodes[source]), Endpoint.TAIL)
             self.assertEqual(graph.get_endpoint(nodes[source], nodes[target]), Endpoint.ARROW)
 
+    def test_forbidden_pair_does_not_turn_a_fork_into_a_collider(self):
+        # A -> X and A -> Y. The tier excludes X-Y, but X and Y are
+        # marginally dependent and separate only after conditioning on A.
+        a, x, y = [GraphNode(f"X{i + 1}") for i in range(3)]
+        bk = BackgroundKnowledge().add_node_to_tier(a, 0)
+        bk.add_node_to_tier(x, 1).add_node_to_tier(y, 1).forbid_within_tier(1)
+        graph, _ = fci(np.zeros((10, 3)), d_separation, true_dag=DiGraph([(0, 1), (0, 2)]),
+                       background_knowledge=bk, show_progress=False)
+        self.assertFalse(graph.is_adjacent_to(x, y))
+        for child in (x, y):
+            self.assertEqual(graph.get_endpoint(child, a), Endpoint.CIRCLE)
+            self.assertEqual(graph.get_endpoint(a, child), Endpoint.ARROW)
+
+    def test_forbidden_pair_uses_real_separator_in_fci_and_cov_rank(self):
+        from causallearn.search.HiddenCausal.RLCD.FCI_CovRank import fci_true_cov_rank
+        from causallearn.utils.cit import CIT
+
+        # U -> A, U -> C, A -> B <- C. An empty separator invents a collider
+        # at U. A missing separator lets R1 or R5 orient the square incorrectly.
+        a, b, c, u = [GraphNode(f"X{i + 1}") for i in range(4)]
+        bk = BackgroundKnowledge().add_forbidden_by_node(a, c).add_forbidden_by_node(c, a)
+        dag = DiGraph([(3, 0), (3, 2), (0, 1), (2, 1)])
+        data = np.zeros((10, 4))
+        for forbid_reverse in (False, True):
+            if forbid_reverse:
+                bk.add_forbidden_by_node(b, a)
+            graph, _ = fci(data, d_separation, true_dag=dag, background_knowledge=bk, show_progress=False)
+            cov_graph, _ = fci_true_cov_rank(data, CIT(data, d_separation, true_dag=dag),
+                                             background_knowledge=bk, show_progress=False)
+            for pag in (graph, cov_graph):
+                self.assertFalse(pag.is_adjacent_to(a, c))
+                for node in (a, c):
+                    self.assertEqual(pag.get_endpoint(node, b), Endpoint.ARROW)
+                    self.assertEqual(pag.get_endpoint(node, u), Endpoint.CIRCLE)
+
+    def test_forbidden_adjacency_with_no_separator_at_search_depth(self):
+        # With depth zero, the data still support all three adjacencies.
+        # Removing X-Y must not add a mark at A on either remaining edge.
+        a, x, y = [GraphNode(f"X{i + 1}") for i in range(3)]
+        bk = BackgroundKnowledge().add_forbidden_by_node(x, y).add_forbidden_by_node(y, x)
+        graph, edges = fci(np.zeros((10, 3)), d_separation, true_dag=DiGraph([(0, 1), (0, 2)]),
+                           depth=0, background_knowledge=bk, show_progress=False)
+        self.assertFalse(graph.is_adjacent_to(x, y))
+        self.assertEqual(len(edges), 2)
+        for child in (x, y):
+            self.assertEqual(graph.get_endpoint(child, a), Endpoint.CIRCLE)
+            self.assertEqual(graph.get_endpoint(a, child), Endpoint.CIRCLE)
+
     def test_simple_test(self):
         data = np.empty(shape=(0, 4))
         true_dag = DiGraph()

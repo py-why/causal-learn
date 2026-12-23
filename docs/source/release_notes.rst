@@ -18,7 +18,10 @@ Changes that can affect results
 
 - :ref:`fci` and RLCD preserve uncertain endpoints when background knowledge
   forbids one direction. A bidirected edge can still be consistent with
-  that constraint.
+  that constraint. When both directions are forbidden, the search still
+  looks for a separating set before enforcing the exclusion. This can
+  increase runtime. Standalone FAS records a separating set only when
+  an independence test supports it.
 - :ref:`pc` no longer treats an edge removed solely by background knowledge
   as evidence of an empty separating set. Moving a node between tiers now
   removes its old membership.

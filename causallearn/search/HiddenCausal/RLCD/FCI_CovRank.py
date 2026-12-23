@@ -10,7 +10,9 @@ from causallearn.graph.Endpoint import Endpoint
 from causallearn.graph.Graph import Graph
 from causallearn.graph.GraphNode import GraphNode
 from causallearn.graph.Node import Node
-from causallearn.search.ConstraintBased.FCI import fci_orient_bk, is_arrow_point_allowed
+from causallearn.search.ConstraintBased.FCI import (
+    _remove_forbidden_adjacencies, fci_orient_bk, is_arrow_point_allowed,
+)
 from causallearn.utils.ChoiceGenerator import ChoiceGenerator
 from causallearn.utils.DepthChoiceGenerator import DepthChoiceGenerator
 from causallearn.utils.cit import *
@@ -281,7 +283,7 @@ def rulesR1R2cycle(graph: Graph, bk: BackgroundKnowledge | None, changeFlag: boo
 
 def isNoncollider(graph: Graph, sep_sets: Dict[Tuple[int, int], Set[int]], node_i: Node, node_j: Node,
                   node_k: Node) -> bool:
-    sep_set = sep_sets[(graph.get_node_map()[node_i], graph.get_node_map()[node_k])]
+    sep_set = sep_sets.get((graph.get_node_map()[node_i], graph.get_node_map()[node_k]))
     return sep_set is not None and sep_set.__contains__(graph.get_node_map()[node_j])
 
 
@@ -710,9 +712,10 @@ def fci_true_cov_rank(fake_data: ndarray, independence_test_method, alpha: float
         node.add_attribute("id", i)
         nodes.append(node)
 
-    # FAS (“Fast Adjacency Search”) is the adjacency search of the PC algorithm, used as a first step for the FCI algorithm.
+    # Let FAS find genuine separating sets, including for forbidden pairs.
+    # An exclusion alone cannot tell R0 and R1 whether a triple is a collider.
     graph, sep_sets, test_results = fas(fake_data, nodes, independence_test_method=independence_test_method, alpha=alpha,
-                                        knowledge=background_knowledge, depth=depth, verbose=verbose, show_progress=show_progress)
+                                        knowledge=None, depth=depth, verbose=verbose, show_progress=show_progress)
 
     reorientAllWith(graph, Endpoint.CIRCLE)
 
@@ -744,6 +747,7 @@ def fci_true_cov_rank(fake_data: ndarray, independence_test_method, alpha: float
             if verbose:
                 print("Epoch")
 
+    _remove_forbidden_adjacencies(graph, background_knowledge)
     graph.set_pag(True)
 
     edges = get_color_edges(graph)
@@ -813,9 +817,10 @@ def fci_cov_rank(data: ndarray, alpha: float = 0.05, rescale_rank_test=1, depth:
         node.add_attribute("id", i)
         nodes.append(node)
 
-    # FAS (“Fast Adjacency Search”) is the adjacency search of the PC algorithm, used as a first step for the FCI algorithm.
+    # Let FAS find genuine separating sets, including for forbidden pairs.
+    # An exclusion alone cannot tell R0 and R1 whether a triple is a collider.
     graph, sep_sets, test_results = fas(data, nodes, independence_test_method=independence_test_method, alpha=alpha,
-                                        knowledge=background_knowledge, depth=depth, verbose=verbose, show_progress=show_progress)
+                                        knowledge=None, depth=depth, verbose=verbose, show_progress=show_progress)
 
     reorientAllWith(graph, Endpoint.CIRCLE)
 
@@ -847,6 +852,7 @@ def fci_cov_rank(data: ndarray, alpha: float = 0.05, rescale_rank_test=1, depth:
             if verbose:
                 print("Epoch")
 
+    _remove_forbidden_adjacencies(graph, background_knowledge)
     graph.set_pag(True)
 
     edges = get_color_edges(graph)

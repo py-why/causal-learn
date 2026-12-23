@@ -60,6 +60,13 @@ By itself, this constraint leaves the mark at X open, so ``X o-> Y``
 can still become ``X <-> Y``. Requiring ``X -> Y`` on that adjacency
 specifies both endpoints.
 
+Forbidding both directions excludes the adjacency. FCI still tests the
+pair to find a separating set. For example, if two children of a common
+cause cannot be adjacent, they may still be marginally dependent.
+FCI applies any remaining exclusions after the orientation rules run.
+This can increase the number of independence tests when many pairs are
+excluded. The usual search depth limits still apply.
+
 
 For detailed usage, please kindly refer to its `usage example <https://github.com/py-why/causal-learn/blob/main/tests/TestBackgroundKnowledge.py>`_.
 
