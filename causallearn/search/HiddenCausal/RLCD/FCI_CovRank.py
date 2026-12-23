@@ -10,6 +10,7 @@ from causallearn.graph.Endpoint import Endpoint
 from causallearn.graph.Graph import Graph
 from causallearn.graph.GraphNode import GraphNode
 from causallearn.graph.Node import Node
+from causallearn.search.ConstraintBased.FCI import fci_orient_bk, is_arrow_point_allowed
 from causallearn.utils.ChoiceGenerator import ChoiceGenerator
 from causallearn.utils.DepthChoiceGenerator import DepthChoiceGenerator
 from causallearn.utils.cit import *
@@ -157,45 +158,6 @@ def getPossibleDsep(node_x: Node, node_y: Node, graph: Graph, maxPathLength: int
     _dsep = list(dsep)
     _dsep.sort(reverse=True)
     return _dsep
-
-
-def fci_orient_bk(bk: BackgroundKnowledge | None, graph: Graph):
-    if bk is None:
-        return
-    print("Starting BK Orientation.")
-    edges = graph.get_graph_edges()
-    for edge in edges:
-        if bk.is_forbidden(edge.get_node1(), edge.get_node2()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node2(), edge.get_node1())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_forbidden(edge.get_node2(), edge.get_node1()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node1(), edge.get_node2())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_required(edge.get_node1(), edge.get_node2()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node1(), edge.get_node2())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_required(edge.get_node2(), edge.get_node1()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node2(), edge.get_node1())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-    print("Finishing BK Orientation.")
-
-
-def is_arrow_point_allowed(node_x: Node, node_y: Node, graph: Graph, knowledge: BackgroundKnowledge | None) -> bool:
-    if graph.get_endpoint(node_x, node_y) == Endpoint.ARROW:
-        return True
-    if graph.get_endpoint(node_x, node_y) == Endpoint.TAIL:
-        return False
-    if graph.get_endpoint(node_y, node_x) == Endpoint.ARROW:
-        if knowledge is not None and knowledge.is_forbidden(node_x, node_y):
-            return False
-    if graph.get_endpoint(node_y, node_x) == Endpoint.TAIL:
-        if knowledge is not None and knowledge.is_forbidden(node_x, node_y):
-            return False
-    return graph.get_endpoint(node_x, node_y) == Endpoint.CIRCLE
 
 
 def rule0(graph: Graph, nodes: List[Node], sep_sets: Dict[Tuple[int, int], Set[int]],

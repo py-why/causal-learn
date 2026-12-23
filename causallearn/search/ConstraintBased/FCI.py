@@ -270,39 +270,38 @@ def fci_orient_bk(bk: BackgroundKnowledge | None, graph: Graph):
     if bk is None:
         return
     print("Starting BK Orientation.")
-    edges = graph.get_graph_edges()
-    for edge in edges:
-        if bk.is_forbidden(edge.get_node1(), edge.get_node2()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node2(), edge.get_node1())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_forbidden(edge.get_node2(), edge.get_node1()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node1(), edge.get_node2())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_required(edge.get_node1(), edge.get_node2()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node1(), edge.get_node2())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_required(edge.get_node2(), edge.get_node1()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node2(), edge.get_node1())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
+    for edge in graph.get_graph_edges():
+        a, b = edge.get_node1(), edge.get_node2()
+        # A forbidden direction fixes only the mark at its source. The
+        # opposite endpoint may still become an arrowhead (latent confounding).
+        if bk.is_forbidden(a, b):
+            far = Endpoint.TAIL if bk.is_required(b, a) else edge.get_endpoint2()
+            oriented = Edge(a, b, Endpoint.ARROW, far)
+        elif bk.is_forbidden(b, a):
+            far = Endpoint.TAIL if bk.is_required(a, b) else edge.get_endpoint1()
+            oriented = Edge(a, b, far, Endpoint.ARROW)
+        elif bk.is_required(a, b):
+            oriented = Edge(a, b, Endpoint.TAIL, Endpoint.ARROW)
+        elif bk.is_required(b, a):
+            oriented = Edge(b, a, Endpoint.TAIL, Endpoint.ARROW)
+        else:
+            continue
+        graph.remove_edge(edge)
+        graph.add_edge(oriented)
+        print("Orienting edge (Knowledge): " + str(oriented))
     print("Finishing BK Orientation.")
 
 
 def is_arrow_point_allowed(node_x: Node, node_y: Node, graph: Graph, knowledge: BackgroundKnowledge | None) -> bool:
-    if graph.get_endpoint(node_x, node_y) == Endpoint.ARROW:
+    mark = graph.get_endpoint(node_x, node_y)
+    if mark != Endpoint.CIRCLE:
+        return mark == Endpoint.ARROW
+    if knowledge is None:
         return True
-    if graph.get_endpoint(node_x, node_y) == Endpoint.TAIL:
+    if knowledge.is_required(node_y, node_x):
         return False
-    if graph.get_endpoint(node_y, node_x) == Endpoint.ARROW:
-        if knowledge is not None and knowledge.is_forbidden(node_x, node_y):
-            return False
-    if graph.get_endpoint(node_y, node_x) == Endpoint.TAIL:
-        if knowledge is not None and knowledge.is_forbidden(node_x, node_y):
-            return False
-    return graph.get_endpoint(node_x, node_y) == Endpoint.CIRCLE
+    # X <-> Y remains possible when X -> Y is forbidden.
+    return graph.get_endpoint(node_y, node_x) != Endpoint.TAIL or not knowledge.is_forbidden(node_x, node_y)
 
 
 def rule0(graph: Graph, nodes: List[Node], sep_sets: Dict[Tuple[int, int], Set[int]],

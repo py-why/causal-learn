@@ -65,6 +65,44 @@ def gen_coef():
 
 
 class TestFCI(unittest.TestCase):
+    def test_tier_knowledge_preserves_uncertain_ancestry(self):
+        # U is latent. Knowing that Y is a sink fixes the mark at Y only.
+        x, z, q, y, u = range(5)
+        dag = DiGraph([(x, z), (x, y), (u, z), (u, y), (z, q), (q, y)])
+        names = ["X", "Z", "Q", "Y"]
+        bk = BackgroundKnowledge()
+        for i, name in enumerate(names):
+            bk.add_node_to_tier(GraphNode(name), 1 if i == y else 0)
+
+        for knowledge in (None, bk):
+            graph, _ = fci(np.zeros((10, 4)), d_separation, true_dag=dag, node_names=names,
+                           background_knowledge=knowledge, show_progress=False)
+            nodes = graph.get_nodes()
+            self.assertEqual(graph.get_endpoint(nodes[y], nodes[z]), Endpoint.CIRCLE)
+            self.assertEqual(graph.get_endpoint(nodes[z], nodes[y]), Endpoint.ARROW)
+
+    def test_forbidden_direction_allows_bidirected_collider(self):
+        # A <- U -> B <- C with U latent. Forbidding A -> B is compatible
+        # with the arrowhead at B compelled by the unshielded collider.
+        dag = DiGraph([(3, 0), (3, 1), (2, 1)])
+        bk = BackgroundKnowledge().add_forbidden_by_node(GraphNode("A"), GraphNode("B"))
+        graph, _ = fci(np.zeros((10, 3)), d_separation, true_dag=dag, node_names=["A", "B", "C"],
+                       background_knowledge=bk, show_progress=False)
+        a, b, c = graph.get_nodes()
+        self.assertEqual(graph.get_endpoint(b, a), Endpoint.ARROW)
+        self.assertEqual(graph.get_endpoint(a, b), Endpoint.ARROW)
+        self.assertEqual(graph.get_endpoint(c, b), Endpoint.ARROW)
+
+    def test_required_edge_with_forbidden_reverse(self):
+        for source, target in [(0, 1), (1, 0)]:
+            nodes = [GraphNode("A"), GraphNode("B")]
+            bk = BackgroundKnowledge().add_required_by_node(nodes[source], nodes[target])
+            bk.add_forbidden_by_node(nodes[target], nodes[source])
+            graph, _ = fci(np.zeros((10, 2)), d_separation, true_dag=DiGraph([(source, target)]),
+                           node_names=["A", "B"], background_knowledge=bk, show_progress=False)
+            self.assertEqual(graph.get_endpoint(nodes[target], nodes[source]), Endpoint.TAIL)
+            self.assertEqual(graph.get_endpoint(nodes[source], nodes[target]), Endpoint.ARROW)
+
     def test_simple_test(self):
         data = np.empty(shape=(0, 4))
         true_dag = DiGraph()
