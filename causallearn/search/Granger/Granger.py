@@ -1,3 +1,5 @@
+from inspect import signature
+
 import numpy as np
 from sklearn.linear_model import LassoCV
 from statsmodels.tsa.stattools import grangercausalitytests
@@ -42,10 +44,12 @@ class Granger(object):
         n, dim = data.shape
         assert dim == 2, "Data have more than two dimensions"
         p_value_matrix = np.zeros((dim, dim*self.maxlag))
+        # Older statsmodels prints results by default. Newer versions removed verbose.
+        options = {"verbose": False} if "verbose" in signature(grangercausalitytests).parameters else {}
         for c in range(dim):
             for r in range(dim):
                 if r != c:
-                    test_result = grangercausalitytests(data[:, [r, c]], maxlag=self.maxlag, verbose=False)
+                    test_result = grangercausalitytests(data[:, [r, c]], maxlag=self.maxlag, **options)
                     for i in range(self.maxlag):
                         p_value_matrix[r, c+dim*i] = round(test_result[i + 1][0][self.test][1], 4)
         adj_matrix = p_value_matrix < self.significance_level
