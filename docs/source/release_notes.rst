@@ -25,7 +25,8 @@ Changes that can affect results
 - DirectLiNGAM uses the same normalization for covariance and variance in
   its regression slope. This can change the causal order for small samples.
 - GIN tests the selected variable columns when finding and ordering clusters.
-- KCI, FastKCI and RCIT use distinct cache identifiers.
+- KCI, FastKCI and RCIT use distinct cache identifiers. The d-separation
+  oracle also checks the graph before reusing a saved result.
 
 Graph utilities and compatibility
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

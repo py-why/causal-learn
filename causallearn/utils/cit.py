@@ -578,7 +578,17 @@ class D_Separation(CIT_Base):
         true_dag:   nx.DiGraph object, the true DAG
         '''
         super().__init__(data, **kwargs)  # data is just a placeholder, not used in D_Separation
-        self.check_cache_method_consistent('d_separation', NO_SPECIFIED_PARAMETERS_MSG)
+        parameters_hash = NO_SPECIFIED_PARAMETERS_MSG
+        if self.cache_path is not None:
+            # The data array is only a placeholder. Keep observed column
+            # indices fixed and assign local indices to any latent nodes.
+            node_ids = {i: i for i in range(self.num_features)}
+            for node in true_dag:
+                node_ids.setdefault(node, len(node_ids))
+            nodes = sorted(node_ids[n] for n in true_dag)
+            edges = sorted((node_ids[u], node_ids[v]) for u, v in true_dag.edges())
+            parameters_hash = hashlib.sha256(json.dumps((nodes, edges)).encode('utf-8')).hexdigest()
+        self.check_cache_method_consistent('d_separation', parameters_hash)
         self.true_dag = true_dag
         import networkx as nx; global nx
         # import networkx here violates PEP8; but we want to prevent unnecessary import at the top (it's only used here)

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 import numpy as np
+from networkx import DiGraph
 
 from causallearn.search.ConstraintBased.PC import pc
 from causallearn.utils.cit import CIT, CIT_Base
@@ -119,6 +120,23 @@ class TestCITDataFingerprint(unittest.TestCase):
                     json.dump({k: v for k, v in saved.items() if k != key}, stream)
                 with self.assertRaises(ValueError):
                     CIT(self.data[:20], 'kci', cache_path=path, kernelX='Linear')
+
+    def test_d_separation_depends_on_the_dag_not_just_the_placeholder(self):
+        data = np.empty((0, 3))
+        chain = DiGraph([(0, 1), (1, 2)])
+        collider = DiGraph([(0, 1), (2, 1)])
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, 'oracle.json')
+            test = CIT(data, 'd_separation', true_dag=chain, cache_path=path)
+            self.assertEqual(test(0, 2), 0.)
+            test.SAVE_CACHE_CYCLE_SECONDS = 0
+            test.save_to_local_cache()
+            reordered = DiGraph([(1, 2), (0, 1)])
+            restored = CIT(data, 'd_separation', true_dag=reordered, cache_path=path)
+            self.assertIn('0;2', restored.pvalue_cache)
+            self.assertEqual(CIT(data, 'd_separation', true_dag=collider)(0, 2), 1.)
+            with self.assertRaisesRegex(ValueError, 'parameters'):
+                CIT(data, 'd_separation', true_dag=collider, cache_path=path)
 
     def test_missingness_correction_reuses_only_the_uncorrected_cache(self):
         with tempfile.TemporaryDirectory() as directory:
