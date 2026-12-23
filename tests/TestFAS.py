@@ -3,6 +3,7 @@ import random
 import unittest
 
 import numpy as np
+from networkx import DiGraph
 
 from causallearn.graph.GraphNode import GraphNode
 from causallearn.utils.cit import CIT, chisq, fisherz, kci, d_separation
@@ -11,6 +12,26 @@ from causallearn.utils.PCUtils.BackgroundKnowledge import BackgroundKnowledge
 
 
 class TestFAS(unittest.TestCase):
+    def test_forbidden_pair_needs_independence_to_record_a_separating_set(self):
+        data = np.zeros((10, 3))
+        nodes = [GraphNode(f"X{i + 1}") for i in range(3)]
+        bk = BackgroundKnowledge().add_forbidden_by_node(nodes[1], nodes[2])
+        bk.add_forbidden_by_node(nodes[2], nodes[1])
+        fork = DiGraph([(0, 1), (0, 2)])
+        collider = DiGraph([(1, 0), (2, 0)])
+        for stable in (True, False):
+            for dag in (fork, collider):
+                with self.subTest(stable=stable, edges=list(dag.edges)):
+                    test = CIT(data, d_separation, true_dag=dag)
+                    graph, sep_sets, _ = fas(data, nodes, test, knowledge=bk,
+                                             stable=stable, show_progress=False)
+                    self.assertFalse(graph.is_adjacent_to(nodes[1], nodes[2]))
+                    for pair in ((1, 2), (2, 1)):
+                        if dag is fork:
+                            self.assertNotIn(pair, sep_sets)
+                        else:
+                            self.assertEqual(sep_sets[pair], set())
+
     def test_inputs(self):
         data = np.loadtxt('tests/data_linear_10.txt', skiprows=1)
         alpha = 0.05
