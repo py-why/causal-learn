@@ -31,6 +31,8 @@ class ArrowConfusion:
         """
         nodes = truth.get_nodes()
         nodes_name = [node.get_name() for node in nodes]
+        if set(nodes_name) != {node.get_name() for node in est.get_nodes()}:
+            raise ValueError("The two graphs have different sets of node names.")
 
         truePositives = np.zeros((len(nodes), len(nodes)))
         estPositives = np.zeros((len(nodes), len(nodes)))
@@ -51,18 +53,19 @@ class ArrowConfusion:
                         and truth.is_adjacent_to(truth.get_node(nodes_name[i]), truth.get_node(nodes_name[j])):
                     estPositivesCE[j][i] = 1
 
-        ones = np.ones((len(nodes), len(nodes)))
         zeros = np.zeros((len(nodes), len(nodes)))
+        # A node has no endpoint at itself, so the diagonal is not a candidate arrowhead.
+        off_diagonal = ~np.eye(len(nodes), dtype=bool)
 
         self.__arrowsFp = (np.maximum(estPositives - truePositives, zeros)).sum()
         self.__arrowsFn = (np.maximum(truePositives - estPositives, zeros)).sum()
         self.__arrowsTp = (np.minimum(truePositives == estPositives, truePositives)).sum()
-        self.__arrowsTn = (truePositives == estPositives).sum() - self.__arrowsTp
+        self.__arrowsTn = (truePositives == estPositives)[off_diagonal].sum() - self.__arrowsTp
 
         self.__arrowsFpCE = (np.maximum(estPositivesCE - truePositivesCE, zeros)).sum()
         self.__arrowsFnCE = (np.maximum(truePositivesCE - estPositivesCE, zeros)).sum()
         self.__arrowsTpCE = (np.minimum(truePositivesCE == estPositivesCE, truePositivesCE)).sum()
-        self.__arrowsTnCE = (truePositivesCE == estPositivesCE).sum() - self.__arrowsTpCE
+        self.__arrowsTnCE = (truePositivesCE == estPositivesCE)[off_diagonal].sum() - self.__arrowsTpCE
 
     def get_arrows_fp(self):
         return self.__arrowsFp
@@ -89,13 +92,21 @@ class ArrowConfusion:
         return self.__arrowsTnCE
 
     def get_arrows_precision(self):
-        return self.__arrowsTp / (self.__arrowsTp + self.__arrowsFp)
+        """Arrowhead precision, or nan when the estimated graph has no arrowheads."""
+        return _ratio(self.__arrowsTp, self.__arrowsTp + self.__arrowsFp)
 
     def get_arrows_recall(self):
-        return self.__arrowsTp / (self.__arrowsTp + self.__arrowsFn)
+        """Arrowhead recall, or nan when the true graph has no arrowheads."""
+        return _ratio(self.__arrowsTp, self.__arrowsTp + self.__arrowsFn)
 
     def get_arrows_precision_ce(self):
-        return self.__arrowsTpCE / (self.__arrowsTpCE + self.__arrowsFpCE)
+        """Arrowhead precision over edges adjacent in both graphs, or nan when there are none."""
+        return _ratio(self.__arrowsTpCE, self.__arrowsTpCE + self.__arrowsFpCE)
 
     def get_arrows_recall_ce(self):
-        return self.__arrowsTpCE / (self.__arrowsTpCE + self.__arrowsFnCE)
+        """Arrowhead recall over edges adjacent in both graphs, or nan when there are none."""
+        return _ratio(self.__arrowsTpCE, self.__arrowsTpCE + self.__arrowsFnCE)
+
+
+def _ratio(numerator, denominator) -> float:
+    return float(numerator) / denominator if denominator else float('nan')

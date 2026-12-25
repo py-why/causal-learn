@@ -23,6 +23,8 @@ class AdjacencyConfusion:
         """
         nodes = truth.get_nodes()
         nodes_name = [node.get_name() for node in nodes]
+        if set(nodes_name) != {node.get_name() for node in est.get_nodes()}:
+            raise ValueError("The two graphs have different sets of node names.")
         for i in list(range(0, len(nodes))):
             for j in list(range(i + 1, len(nodes))):
                 estAdj = est.is_adjacent_to(est.get_node(nodes_name[i]), est.get_node(nodes_name[j]))
@@ -50,7 +52,13 @@ class AdjacencyConfusion:
         return self.__adjTn
 
     def get_adj_precision(self):
-        return self.__adjTp / (self.__adjTp + self.__adjFp)
+        """Adjacency precision, or nan when the estimated graph has no adjacencies."""
+        return _ratio(self.__adjTp, self.__adjTp + self.__adjFp)
 
     def get_adj_recall(self):
-        return self.__adjTp / (self.__adjTp + self.__adjFn)
+        """Adjacency recall, or nan when the true graph has no adjacencies."""
+        return _ratio(self.__adjTp, self.__adjTp + self.__adjFn)
+
+
+def _ratio(numerator, denominator) -> float:
+    return float(numerator) / denominator if denominator else float('nan')
