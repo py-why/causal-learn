@@ -433,27 +433,27 @@ class GraphUtils:
 
     def adj_precision(self, truth: Graph, est: Graph) -> float:
         confusion = AdjacencyConfusion(truth, est)
-        return confusion.get_adj_tp() / (confusion.get_adj_tp() + confusion.get_adj_fp())
+        return confusion.get_adj_precision()
 
     def adj_recall(self, truth: Graph, est: Graph) -> float:
         confusion = AdjacencyConfusion(truth, est)
-        return confusion.get_adj_tp() / (confusion.get_adj_tp() + confusion.get_adj_fn())
+        return confusion.get_adj_recall()
 
     def arrow_precision(self, truth: Graph, est: Graph) -> float:
         confusion = ArrowConfusion(truth, est)
-        return confusion.get_arrows_tp() / (confusion.get_arrows_tp() + confusion.get_arrows_fp())
+        return confusion.get_arrows_precision()
 
     def arrow_recall(self, truth: Graph, est: Graph) -> float:
         confusion = ArrowConfusion(truth, est)
-        return confusion.get_arrows_tp() / (confusion.get_arrows_tp() + confusion.get_arrows_fn())
+        return confusion.get_arrows_recall()
 
     def arrow_precision_common_edges(self, truth: Graph, est: Graph) -> float:
         confusion = ArrowConfusion(truth, est)
-        return confusion.get_arrows_tp() / (confusion.get_arrows_tp() + confusion.get_arrows_fp_ce())
+        return confusion.get_arrows_precision_ce()
 
     def arrow_recall_common_edges(self, truth: Graph, est: Graph) -> float:
         confusion = ArrowConfusion(truth, est)
-        return confusion.get_arrows_tp() / (confusion.get_arrows_tp() + confusion.get_arrows_fn_ce())
+        return confusion.get_arrows_recall_ce()
 
     def exists_directed_path_from_to_breadth_first(self, node_from: Node, node_to: Node, G: Graph) -> bool:
         Q: Deque[Node] = deque()
