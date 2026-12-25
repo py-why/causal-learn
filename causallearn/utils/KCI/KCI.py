@@ -83,7 +83,7 @@ class KCI_UInd(object):
 
         if self.approx:
             k_appr, theta_appr = self.get_kappa(Kxc, Kyc)
-            pvalue = 1 - stats.gamma.cdf(test_stat, k_appr, 0, theta_appr)
+            pvalue = stats.gamma.sf(test_stat, k_appr, 0, theta_appr)
         else:
             null_dstr = self.null_sample_spectral(Kxc, Kyc)
             pvalue = sum(null_dstr.squeeze() > test_stat) / float(self.nullss)
@@ -304,7 +304,7 @@ class KCI_CInd(object):
         uu_prod, size_u = self.get_uuprod(KxR, KyR)
         if self.approx:
             k_appr, theta_appr = self.get_kappa(uu_prod)
-            pvalue = 1 - stats.gamma.cdf(test_stat, k_appr, 0, theta_appr)
+            pvalue = stats.gamma.sf(test_stat, k_appr, 0, theta_appr)
         else:
             null_samples = self.null_sample_spectral(uu_prod, size_u, Kx.shape[0])
             pvalue = sum(null_samples > test_stat) / float(self.nullss)

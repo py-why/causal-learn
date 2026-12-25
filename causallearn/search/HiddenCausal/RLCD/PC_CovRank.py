@@ -324,6 +324,6 @@ class FisherZ(CIT_Base):
         if abs(r) >= 1: r = (1. - np.finfo(float).eps) * np.sign(r) # may happen when samplesize is very small or relation is deterministic
         Z = 0.5 * log((1 + r) / (1 - r))
         X = sqrt(self.sample_size - len(condition_set) - 3) * abs(Z)
-        p = 2 * (1 - norm.cdf(abs(X)))
+        p = 2 * norm.sf(abs(X))
         self.pvalue_cache[cache_key] = p
         return p

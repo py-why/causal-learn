@@ -29,3 +29,14 @@ class TestCIT(unittest.TestCase):
         for method in ["fisherz", "chisq", "kci"]:
             expected = CIT(data=df.to_numpy(dtype=float), method=method)(0, 2, (1,))
             assert CIT(data=data, method=method)(0, 2, (1,)) == expected
+
+    def test_fisherz_keeps_small_pvalues(self):
+        # 1 - cdf rounds to 0 below about 1e-16, so strong dependences all tied at p = 0
+        rng = np.random.default_rng(0)
+        strong = rng.normal(size=500)
+        weak = 0.6 * strong + rng.normal(size=500)
+        target = strong + rng.normal(size=500)
+        data = np.column_stack((weak, strong, target))
+        for method in ["fisherz", "mv_fisherz"]:
+            cit = CIT(data=data, method=method)
+            assert 0 < cit(1, 2) < cit(0, 2) < 1e-10
