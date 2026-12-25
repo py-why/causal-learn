@@ -19,9 +19,9 @@ def pdag2dag(G: GeneralGraph) -> GeneralGraph:
     -------
     Gd : Direct Acyclic Graph
     """
-    nodes = G.get_nodes()
     # first create a DAG that contains all the directed edges in PDAG
     Gd = deepcopy(G)
+    gd_nodes = Gd.get_nodes()
     edges = Gd.get_graph_edges()
     for edge in edges:
         if not ((edge.endpoint1 == Endpoint.ARROW and edge.endpoint2 == Endpoint.TAIL) or (
@@ -31,6 +31,7 @@ def pdag2dag(G: GeneralGraph) -> GeneralGraph:
     Gp = deepcopy(G)
     inde = np.zeros(Gp.num_vars, dtype=np.dtype(int))  # index whether the ith node has been removed. 1:removed; 0: not
     while 0 in inde:
+        progressed = False
         for i in range(Gp.num_vars):
             if inde[i] == 0:
                 sign = 0
@@ -49,10 +50,13 @@ def pdag2dag(G: GeneralGraph) -> GeneralGraph:
                     else:
                         sign = sign + 1
                 if sign == 2:
-                    # for each undirected edge Y-X in PDAG, insert a directed edge Y->X in G
-                    for index in np.intersect1d(np.where(Gp.graph[:, i] == -1)[0], np.where(Gp.graph[i, :] == -1)[0]):
-                        Gd.add_edge(Edge(nodes[index], nodes[i], Endpoint.TAIL, Endpoint.ARROW))
+                    # for each remaining undirected edge Y-X in PDAG, insert a directed edge Y->X in Gd
+                    for index in Nx:
+                        Gd.add_edge(Edge(gd_nodes[index], gd_nodes[i], Endpoint.TAIL, Endpoint.ARROW))
                     inde[i] = 1
+                    progressed = True
+        if not progressed:
+            raise ValueError("The input PDAG cannot be extended to a DAG.")
 
     return Gd
 

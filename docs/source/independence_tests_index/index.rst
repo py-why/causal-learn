@@ -1,5 +1,5 @@
 (Conditional) independence tests
-===================
+================================
 In this section, we would like to introduce (conditional) independence tests in causal-learn. Currently we have Fisher-z test [1]_,
 Missing-value Fisher-z test, Chi-Square test, Kernel-based conditional independence (KCI) test and independence test [2]_,
 and G-Square test [3]_.
@@ -18,6 +18,7 @@ Contents:
     chisq
     kci
     gsq
+    custom_ci_tests
 
 
 .. [1] Fisher, R. A. (1921). On the'probable error'of a coefficient of correlation deduced from a small sample. Metron, 1, 1-32.

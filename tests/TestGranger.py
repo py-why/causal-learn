@@ -67,8 +67,8 @@ class TestGranger(unittest.TestCase):
         p_value_matrix, adj_matrix = G.granger_test_2d(data=dataset)
         p_value_matrix_truth = np.array([[0, 0.5989, 0, 0.5397], [0.0006, 0, 0.0014, 0]])
         adj_matrix_truth = np.array([[1, 0, 1, 0], [1, 1, 1, 1]])
-        self.assertEqual((np.round(p_value_matrix, 4) - p_value_matrix_truth).all(), 0)
-        self.assertEqual((adj_matrix - adj_matrix_truth).all(), 0)
+        np.testing.assert_array_equal(np.round(p_value_matrix, 4), p_value_matrix_truth)
+        np.testing.assert_array_equal(adj_matrix, adj_matrix_truth)
 
     # example2
     # for data with multi-dimensional variables, granger lasso regression.

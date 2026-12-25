@@ -12,6 +12,14 @@ from causallearn.search.FCMBased import lingam
 
 class TestDirectLiNGAM(unittest.TestCase):
 
+    def test_residual_uses_least_squares_slope(self):
+        x = np.array([-2., -1., 0., 1., 2.])
+        # The quadratic term is orthogonal to x, so the fitted slope is 3.
+        y = 3 * x + x ** 2 - 2
+        residual = lingam.DirectLiNGAM()._residual(y, x)
+        np.testing.assert_allclose(residual, x ** 2 - 2, atol=1e-14)
+        self.assertAlmostEqual(x @ residual, 0.)
+
     def test_DirectLiNGAM(self):
         np.set_printoptions(precision=3, suppress=True)
         np.random.seed(100)

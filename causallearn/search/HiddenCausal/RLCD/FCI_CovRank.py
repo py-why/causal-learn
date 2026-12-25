@@ -10,6 +10,9 @@ from causallearn.graph.Endpoint import Endpoint
 from causallearn.graph.Graph import Graph
 from causallearn.graph.GraphNode import GraphNode
 from causallearn.graph.Node import Node
+from causallearn.search.ConstraintBased.FCI import (
+    _remove_forbidden_adjacencies, fci_orient_bk, is_arrow_point_allowed,
+)
 from causallearn.utils.ChoiceGenerator import ChoiceGenerator
 from causallearn.utils.DepthChoiceGenerator import DepthChoiceGenerator
 from causallearn.utils.cit import *
@@ -159,45 +162,6 @@ def getPossibleDsep(node_x: Node, node_y: Node, graph: Graph, maxPathLength: int
     return _dsep
 
 
-def fci_orient_bk(bk: BackgroundKnowledge | None, graph: Graph):
-    if bk is None:
-        return
-    print("Starting BK Orientation.")
-    edges = graph.get_graph_edges()
-    for edge in edges:
-        if bk.is_forbidden(edge.get_node1(), edge.get_node2()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node2(), edge.get_node1())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_forbidden(edge.get_node2(), edge.get_node1()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node1(), edge.get_node2())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_required(edge.get_node1(), edge.get_node2()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node1(), edge.get_node2())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_required(edge.get_node2(), edge.get_node1()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node2(), edge.get_node1())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-    print("Finishing BK Orientation.")
-
-
-def is_arrow_point_allowed(node_x: Node, node_y: Node, graph: Graph, knowledge: BackgroundKnowledge | None) -> bool:
-    if graph.get_endpoint(node_x, node_y) == Endpoint.ARROW:
-        return True
-    if graph.get_endpoint(node_x, node_y) == Endpoint.TAIL:
-        return False
-    if graph.get_endpoint(node_y, node_x) == Endpoint.ARROW:
-        if knowledge is not None and knowledge.is_forbidden(node_x, node_y):
-            return False
-    if graph.get_endpoint(node_y, node_x) == Endpoint.TAIL:
-        if knowledge is not None and knowledge.is_forbidden(node_x, node_y):
-            return False
-    return graph.get_endpoint(node_x, node_y) == Endpoint.CIRCLE
-
-
 def rule0(graph: Graph, nodes: List[Node], sep_sets: Dict[Tuple[int, int], Set[int]],
           knowledge: BackgroundKnowledge | None,
           verbose: bool):
@@ -319,7 +283,7 @@ def rulesR1R2cycle(graph: Graph, bk: BackgroundKnowledge | None, changeFlag: boo
 
 def isNoncollider(graph: Graph, sep_sets: Dict[Tuple[int, int], Set[int]], node_i: Node, node_j: Node,
                   node_k: Node) -> bool:
-    sep_set = sep_sets[(graph.get_node_map()[node_i], graph.get_node_map()[node_k])]
+    sep_set = sep_sets.get((graph.get_node_map()[node_i], graph.get_node_map()[node_k]))
     return sep_set is not None and sep_set.__contains__(graph.get_node_map()[node_j])
 
 
@@ -748,9 +712,10 @@ def fci_true_cov_rank(fake_data: ndarray, independence_test_method, alpha: float
         node.add_attribute("id", i)
         nodes.append(node)
 
-    # FAS (“Fast Adjacency Search”) is the adjacency search of the PC algorithm, used as a first step for the FCI algorithm.
+    # Let FAS find genuine separating sets, including for forbidden pairs.
+    # An exclusion alone cannot tell R0 and R1 whether a triple is a collider.
     graph, sep_sets, test_results = fas(fake_data, nodes, independence_test_method=independence_test_method, alpha=alpha,
-                                        knowledge=background_knowledge, depth=depth, verbose=verbose, show_progress=show_progress)
+                                        knowledge=None, depth=depth, verbose=verbose, show_progress=show_progress)
 
     reorientAllWith(graph, Endpoint.CIRCLE)
 
@@ -782,6 +747,7 @@ def fci_true_cov_rank(fake_data: ndarray, independence_test_method, alpha: float
             if verbose:
                 print("Epoch")
 
+    _remove_forbidden_adjacencies(graph, background_knowledge)
     graph.set_pag(True)
 
     edges = get_color_edges(graph)
@@ -851,9 +817,10 @@ def fci_cov_rank(data: ndarray, alpha: float = 0.05, rescale_rank_test=1, depth:
         node.add_attribute("id", i)
         nodes.append(node)
 
-    # FAS (“Fast Adjacency Search”) is the adjacency search of the PC algorithm, used as a first step for the FCI algorithm.
+    # Let FAS find genuine separating sets, including for forbidden pairs.
+    # An exclusion alone cannot tell R0 and R1 whether a triple is a collider.
     graph, sep_sets, test_results = fas(data, nodes, independence_test_method=independence_test_method, alpha=alpha,
-                                        knowledge=background_knowledge, depth=depth, verbose=verbose, show_progress=show_progress)
+                                        knowledge=None, depth=depth, verbose=verbose, show_progress=show_progress)
 
     reorientAllWith(graph, Endpoint.CIRCLE)
 
@@ -885,6 +852,7 @@ def fci_cov_rank(data: ndarray, alpha: float = 0.05, rescale_rank_test=1, depth:
             if verbose:
                 print("Epoch")
 
+    _remove_forbidden_adjacencies(graph, background_knowledge)
     graph.set_pag(True)
 
     edges = get_color_edges(graph)

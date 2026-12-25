@@ -32,7 +32,7 @@ Usage
     pyd = GraphUtils.to_pydot(cg.G)
     pyd.write_png('simple_test.png')
 
-Visualization using pydot is recommended. If specific label names are needed, please refer to this `usage example <https://github.com/cmu-phil/causal-learn/blob/main/tests/TestGraphVisualization.py>`_ (e.g., 'cg.draw_pydot_graph(labels=["A", "B", "C"])' or 'GraphUtils.to_pydot(cg.G, labels=["A", "B", "C"])').
+Visualization using pydot is recommended. If specific label names are needed, please refer to this `usage example <https://github.com/py-why/causal-learn/blob/main/tests/TestGraphVisualization.py>`_ (e.g., 'cg.draw_pydot_graph(labels=["A", "B", "C"])' or 'GraphUtils.to_pydot(cg.G, labels=["A", "B", "C"])').
 
 
 Parameters
@@ -74,7 +74,7 @@ and n_features is the number of features.
 **correction_name**: Missing value correction if using missing-value PC. Default: 'MV_Crtn_Fisher_Z'
 
 **background_knowledge**: class BackgroundKnowledge. Add prior edges according to assigned causal connections. Default: Nnoe.
-For detailed usage, please kindly refer to its `usage example <https://github.com/cmu-phil/causal-learn/blob/main/tests/TestBackgroundKnowledge.py>`_.
+For detailed usage, please kindly refer to its `usage example <https://github.com/py-why/causal-learn/blob/main/tests/TestBackgroundKnowledge.py>`_.
 
 **verbose**: True iff verbose output should be printed. Default: False.
 

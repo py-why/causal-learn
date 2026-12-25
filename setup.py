@@ -3,7 +3,7 @@ import setuptools
 with open('README.md', 'r') as fh:
     README = fh.read()
 
-VERSION = '0.1.4.8'
+VERSION = '0.1.4.9'
 
 setuptools.setup(
     name='causal-learn',
@@ -27,7 +27,7 @@ setuptools.setup(
         'joblib'
     ],
     url='https://github.com/py-why/causal-learn',
-    packages=setuptools.find_packages(),
+    packages=setuptools.find_packages(include=['causallearn', 'causallearn.*']),
     classifiers=[
         'Programming Language :: Python :: 3',
         'License :: OSI Approved :: MIT License',

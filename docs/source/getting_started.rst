@@ -1,6 +1,6 @@
-=============
+===============
 Getting started
-=============
+===============
 
 
 
@@ -14,56 +14,57 @@ Check out our latest online agentic version of causal-learn: `causallearn.com <h
 Installation
 ^^^^^^^^^^^^
 
-Requirements
-------------
-
-* python 3 (>=3.7)
-* numpy
-* networkx
-* pandas
-* scipy
-* scikit-learn
-* statsmodels
-* pydot
-* joblib
-
-(For visualization)
-
-* matplotlib
-* graphviz
-* pygraphviz (might not support the most recent Mac)
-
-
 Install via PyPI
-------------
+----------------
 
-To use causal-learn, we could install it using `pip <https://pypi.org/project/causal-learn/>`_:
+Install the latest release from `PyPI <https://pypi.org/project/causal-learn/>`_
+in your Python environment.
 
 .. code-block:: console
 
-   (.venv) $ pip install causal-learn
+   $ python -m pip install --upgrade causal-learn
 
+Pip installs the required Python dependencies. To render graphs using
+pydot, also install `Graphviz <https://graphviz.org/download/>`_ and
+make sure the ``dot`` executable is on your PATH.
 
 Install from source
-------------
+-------------------
 
-For development version, please kindly refer to our `GitHub Repository <https://github.com/cmu-phil/causal-learn>`_.
+.. code-block:: console
 
+   $ git clone https://github.com/py-why/causal-learn.git
+   $ cd causal-learn
+   $ python -m pip install -e .
 
 Running examples
-^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^
 
-For search methods in causal discovery, there are various running examples in the 'tests' directory in our `GitHub Repository <https://github.com/cmu-phil/causal-learn>`_,
-such as TestPC.py and TestGES.py.
+This example estimates a graph from three continuous variables. Rows
+are observations and columns are variables.
 
-For the implemented modules, such as (conditional) independent test methods, we provide unit tests for the convenience of developing your own methods.
+.. code-block:: python
+
+   import numpy as np
+   from causallearn.search.ConstraintBased.PC import pc
+
+   rng = np.random.default_rng(7)
+   x, y, noise = rng.normal(size=(3, 1000))
+   data = np.column_stack((x, y, x + y + noise))
+   result = pc(data, node_names=["X", "Y", "Z"], show_progress=False)
+   print(result.G)
+
+See :ref:`pc` for orientation options, :ref:`fci` for settings with
+latent confounders and :ref:`custom_ci_tests` to register a test.
+The `tests directory <https://github.com/py-why/causal-learn/tree/main/tests>`_
+contains more examples.
 
 Benchmarks
 ^^^^^^^^^^^^
 For the convenience of our community, `CMU-CLeaR <https://www.cmu.edu/dietrich/causality>`_ group maintains a list of benchmark datasets including real-world scenarios and various learning tasks. Please refer to the following links:
 
 - `https://github.com/cmu-phil/example-causal-datasets <https://github.com/cmu-phil/example-causal-datasets>`_ (maintained by Joseph Ramsey)
-- `https://www.cmu.edu/dietrich/causality/causal-learn <https://www.cmu.edu/dietrich/causality/causal-learn>`_
+- `https://www.cmu.edu/dietrich/causality/projects/causal_learn_benchmarks <https://www.cmu.edu/dietrich/causality/projects/causal_learn_benchmarks>`_
 
 Please feel free to let us know if you have any recommendation regarding causal datasets with high-quality. We are grateful for any effort that benefits the development of causality community.
 

@@ -21,7 +21,7 @@ copyright = '2021, CLeaR'
 author = 'CLeaR'
 
 # The full version, including alpha/beta/rc tags
-release = '0.1.3.6'
+release = '0.1.4.9'
 
 
 # -- General configuration ---------------------------------------------------

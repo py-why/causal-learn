@@ -1,41 +1,37 @@
-import hashlib
 import os
 import random
 import unittest
 
 import numpy as np
+from networkx import DiGraph
 
 from causallearn.graph.GraphNode import GraphNode
 from causallearn.utils.cit import CIT, chisq, fisherz, kci, d_separation
 from causallearn.utils.FAS import fas
 from causallearn.utils.PCUtils.BackgroundKnowledge import BackgroundKnowledge
 
-BENCHMARK_TXTFILE_TO_MD5 = {
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_asia_fci_chisq_0.05.txt": "65f54932a9d8224459e56c40129e6d8b",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_cancer_fci_chisq_0.05.txt": "0312381641cb3b4818e0c8539f74e802",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_earthquake_fci_chisq_0.05.txt": "a1160b92ce15a700858552f08e43b7de",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_sachs_fci_chisq_0.05.txt": "dced4a202fc32eceb75f53159fc81f3b",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_survey_fci_chisq_0.05.txt": "b1a28eee1e0c6ea8a64ac1624585c3f4",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_alarm_fci_chisq_0.05.txt": "c3bbc2b8aba456a4258dd071a42085bc",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_barley_fci_chisq_0.05.txt": "4a5000e7a582083859ee6aef15073676",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_child_fci_chisq_0.05.txt": "6b7858589e12f04b0f489ba4589a1254",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_insurance_fci_chisq_0.05.txt": "9975942b936aa2b1fc90c09318ca2d08",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_water_fci_chisq_0.05.txt": "48eee804d59526187b7ecd0519556ee5",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_hailfinder_fci_chisq_0.05.txt": "6b9a6b95b6474f8530e85c022f4e749c",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_hepar2_fci_chisq_0.05.txt": "4aae21ff3d9aa2435515ed2ee402294c",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_win95pts_fci_chisq_0.05.txt": "648fdf271e1440c06ca2b31b55ef1f3f",
-    "tests/TestData/benchmark_returned_results/bnlearn_discrete_10000_andes_fci_chisq_0.05.txt": "04092ae93e54c727579f08bf5dc34c77",
-    "tests/TestData/benchmark_returned_results/linear_10_fci_fisherz_0.05.txt": "289c86f9c665bf82bbcc4c9e1dcec3e7"
-}
-
-# verify files integrity first
-for file_path, expected_MD5 in BENCHMARK_TXTFILE_TO_MD5.items():
-    with open(file_path, 'rb') as fin:
-        assert hashlib.md5(fin.read()).hexdigest() == expected_MD5, \
-            f'{file_path} is corrupted. Please download it again from https://github.com/cmu-phil/causal-learn/blob/5918419/tests/TestData'
-
 
 class TestFAS(unittest.TestCase):
+    def test_forbidden_pair_needs_independence_to_record_a_separating_set(self):
+        data = np.zeros((10, 3))
+        nodes = [GraphNode(f"X{i + 1}") for i in range(3)]
+        bk = BackgroundKnowledge().add_forbidden_by_node(nodes[1], nodes[2])
+        bk.add_forbidden_by_node(nodes[2], nodes[1])
+        fork = DiGraph([(0, 1), (0, 2)])
+        collider = DiGraph([(1, 0), (2, 0)])
+        for stable in (True, False):
+            for dag in (fork, collider):
+                with self.subTest(stable=stable, edges=list(dag.edges)):
+                    test = CIT(data, d_separation, true_dag=dag)
+                    graph, sep_sets, _ = fas(data, nodes, test, knowledge=bk,
+                                             stable=stable, show_progress=False)
+                    self.assertFalse(graph.is_adjacent_to(nodes[1], nodes[2]))
+                    for pair in ((1, 2), (2, 1)):
+                        if dag is fork:
+                            self.assertNotIn(pair, sep_sets)
+                        else:
+                            self.assertEqual(sep_sets[pair], set())
+
     def test_inputs(self):
         data = np.loadtxt('tests/data_linear_10.txt', skiprows=1)
         alpha = 0.05

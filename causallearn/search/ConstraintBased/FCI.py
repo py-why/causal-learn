@@ -266,43 +266,55 @@ def getPossibleDsep(node_x: Node, node_y: Node, graph: Graph, maxPathLength: int
     return _dsep
 
 
+def _remove_forbidden_adjacencies(graph: Graph, knowledge: BackgroundKnowledge | None):
+    """Enforce exclusions only after all rules that use unshielded triples."""
+    if knowledge is None:
+        return
+    for edge in graph.get_graph_edges():
+        a, b = edge.get_node1(), edge.get_node2()
+        if knowledge.is_forbidden(a, b) and knowledge.is_forbidden(b, a):
+            graph.remove_edge(edge)
+
+
 def fci_orient_bk(bk: BackgroundKnowledge | None, graph: Graph):
     if bk is None:
         return
     print("Starting BK Orientation.")
-    edges = graph.get_graph_edges()
-    for edge in edges:
-        if bk.is_forbidden(edge.get_node1(), edge.get_node2()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node2(), edge.get_node1())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_forbidden(edge.get_node2(), edge.get_node1()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node1(), edge.get_node2())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_required(edge.get_node1(), edge.get_node2()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node1(), edge.get_node2())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
-        elif bk.is_required(edge.get_node2(), edge.get_node1()):
-            graph.remove_edge(edge)
-            graph.add_directed_edge(edge.get_node2(), edge.get_node1())
-            print("Orienting edge (Knowledge): " + str(graph.get_edge(edge.get_node2(), edge.get_node1())))
+    for edge in graph.get_graph_edges():
+        a, b = edge.get_node1(), edge.get_node2()
+        # A forbidden direction fixes only the mark at its source. The
+        # opposite endpoint may still become an arrowhead (latent confounding).
+        if bk.is_forbidden(a, b):
+            if bk.is_forbidden(b, a):
+                # This pair is excluded, so neither direction is preferred.
+                continue
+            far = Endpoint.TAIL if bk.is_required(b, a) else edge.get_endpoint2()
+            oriented = Edge(a, b, Endpoint.ARROW, far)
+        elif bk.is_forbidden(b, a):
+            far = Endpoint.TAIL if bk.is_required(a, b) else edge.get_endpoint1()
+            oriented = Edge(a, b, far, Endpoint.ARROW)
+        elif bk.is_required(a, b):
+            oriented = Edge(a, b, Endpoint.TAIL, Endpoint.ARROW)
+        elif bk.is_required(b, a):
+            oriented = Edge(b, a, Endpoint.TAIL, Endpoint.ARROW)
+        else:
+            continue
+        graph.remove_edge(edge)
+        graph.add_edge(oriented)
+        print("Orienting edge (Knowledge): " + str(oriented))
     print("Finishing BK Orientation.")
 
 
 def is_arrow_point_allowed(node_x: Node, node_y: Node, graph: Graph, knowledge: BackgroundKnowledge | None) -> bool:
-    if graph.get_endpoint(node_x, node_y) == Endpoint.ARROW:
+    mark = graph.get_endpoint(node_x, node_y)
+    if mark != Endpoint.CIRCLE:
+        return mark == Endpoint.ARROW
+    if knowledge is None or (knowledge.is_forbidden(node_x, node_y) and knowledge.is_forbidden(node_y, node_x)):
         return True
-    if graph.get_endpoint(node_x, node_y) == Endpoint.TAIL:
+    if knowledge.is_required(node_y, node_x):
         return False
-    if graph.get_endpoint(node_y, node_x) == Endpoint.ARROW:
-        if knowledge is not None and knowledge.is_forbidden(node_x, node_y):
-            return False
-    if graph.get_endpoint(node_y, node_x) == Endpoint.TAIL:
-        if knowledge is not None and knowledge.is_forbidden(node_x, node_y):
-            return False
-    return graph.get_endpoint(node_x, node_y) == Endpoint.CIRCLE
+    # X <-> Y remains possible when X -> Y is forbidden.
+    return graph.get_endpoint(node_y, node_x) != Endpoint.TAIL or not knowledge.is_forbidden(node_x, node_y)
 
 
 def rule0(graph: Graph, nodes: List[Node], sep_sets: Dict[Tuple[int, int], Set[int]],
@@ -1073,7 +1085,9 @@ def fci(dataset: ndarray, independence_test_method: str=fisherz, alpha: float = 
     depth: The depth for the fast adjacency search, or -1 if unlimited
     max_path_length: the maximum length of any discriminating path, or -1 if unlimited.
     verbose: True is verbose output should be printed or logged
-    background_knowledge: background knowledge
+    background_knowledge: background knowledge. A forbidden direction fixes an arrowhead at its
+        source. Forbidding both directions removes the adjacency after orientation. FCI tests these
+        pairs normally so the orientation rules can use their actual separating sets.
 
     Returns
     -------
@@ -1116,9 +1130,10 @@ def fci(dataset: ndarray, independence_test_method: str=fisherz, alpha: float = 
         node.add_attribute("id", i)
         nodes.append(node)
 
-    # FAS (“Fast Adjacency Search”) is the adjacency search of the PC algorithm, used as a first step for the FCI algorithm.
+    # Let FAS find genuine separating sets, including for forbidden pairs.
+    # An exclusion alone cannot tell R0 and R1 whether a triple is a collider.
     graph, sep_sets, test_results = fas(dataset, nodes, independence_test_method=independence_test_method, alpha=alpha,
-                                        knowledge=background_knowledge, depth=depth, verbose=verbose, show_progress=show_progress)
+                                        knowledge=None, depth=depth, verbose=verbose, show_progress=show_progress)
 
     # pdb.set_trace()
     reorientAllWith(graph, Endpoint.CIRCLE)
@@ -1168,6 +1183,7 @@ def fci(dataset: ndarray, independence_test_method: str=fisherz, alpha: float = 
         # rule 10
         change_flag = rule10(graph, change_flag)
 
+    _remove_forbidden_adjacencies(graph, background_knowledge)
     graph.set_pag(True)
 
     edges = get_color_edges(graph)

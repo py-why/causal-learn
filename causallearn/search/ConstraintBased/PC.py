@@ -87,8 +87,8 @@ def pc_alg(
            0: overwrite
            1: orient bi-directed
            2. prioritize existing colliders
-           3. prioritize stronger colliders
-           4. prioritize stronger* colliers
+           3. smallest maximum p-value first, conditioning sets include the middle node
+           4. largest maximum p-value first, conditioning sets exclude the middle node
     background_knowledge : background knowledge
     verbose : True iff verbose output should be printed.
     show_progress : True iff the algorithm progress should be show in console.
@@ -183,8 +183,8 @@ def mvpc_alg(
            0: overwrite
            1: orient bi-directed
            2. prioritize existing colliders
-           3. prioritize stronger colliders
-           4. prioritize stronger* colliers
+           3. smallest maximum p-value first, conditioning sets include the middle node
+           4. largest maximum p-value first, conditioning sets exclude the middle node
     background_knowledge: background knowledge
     verbose : True iff verbose output should be printed.
     show_progress : True iff the algorithm progress should be show in console.

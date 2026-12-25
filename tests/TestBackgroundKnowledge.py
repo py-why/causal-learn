@@ -1,11 +1,13 @@
 import unittest
+from pathlib import Path
 
+import networkx as nx
 import numpy as np
 
 from causallearn.graph.GraphClass import CausalGraph
 from causallearn.graph.GraphNode import GraphNode
 from causallearn.search.ConstraintBased.PC import pc
-from causallearn.utils.cit import fisherz, mv_fisherz
+from causallearn.utils.cit import CIT, fisherz, mv_fisherz
 from causallearn.utils.PCUtils import SkeletonDiscovery
 from causallearn.utils.PCUtils.BackgroundKnowledge import BackgroundKnowledge
 from causallearn.utils.PCUtils.BackgroundKnowledgeOrientUtils import \
@@ -92,6 +94,29 @@ class TestPC(unittest.TestCase):
         assert not bk.tier_value_map.keys().__contains__(node1)
         assert not bk.is_forbidden(node1, node2)
 
+    def test_move_node_between_tiers(self):
+        node1 = GraphNode('spam')
+        node2 = GraphNode('ham')
+
+        bk = BackgroundKnowledge().add_node_to_tier(node1, 1).add_node_to_tier(node2, 2)
+        bk.add_node_to_tier(node1, 2)
+
+        assert node1 not in bk.tier_map[1]
+        assert node1 in bk.tier_map[2]
+        assert bk.is_in_which_tier(node1) == 2
+        assert not bk.is_forbidden(node2, node1)
+
+    def test_remove_node_from_wrong_tier_preserves_state(self):
+        node1 = GraphNode('spam')
+        node2 = GraphNode('ham')
+
+        bk = BackgroundKnowledge().add_node_to_tier(node1, 1).add_node_to_tier(node2, 2)
+        bk.remove_node_from_tier(node1, 2)
+
+        assert node1 in bk.tier_map[1]
+        assert bk.is_in_which_tier(node1) == 1
+        assert bk.is_forbidden(node2, node1)
+
     def test_forbid_allow_within_tier(self):
         node1 = GraphNode('spam')
         node2 = GraphNode('ham')
@@ -138,19 +163,19 @@ class TestPC(unittest.TestCase):
         assert cg.G.is_directed_from_to(nodes[3], nodes[1])
 
     def test_skeleton_discovery(self):
-        data_path = "data_linear_10.txt"
+        data_path = Path(__file__).with_name("data_linear_10.txt")
         data = np.loadtxt(data_path, skiprows=1)  # Import the file at data_path as data
-        cg_1 = SkeletonDiscovery.skeleton_discovery(data, 0.05, fisherz, True, background_knowledge=None)
+        cg_1 = SkeletonDiscovery.skeleton_discovery(data, 0.05, CIT(data, fisherz), True, background_knowledge=None)
         assert cg_1.G.is_undirected_from_to(cg_1.G.nodes[0], cg_1.G.nodes[3])
 
         bk = BackgroundKnowledge() \
             .add_forbidden_by_node(cg_1.G.nodes[0], cg_1.G.nodes[3]) \
             .add_forbidden_by_node(cg_1.G.nodes[3], cg_1.G.nodes[0])
-        cg_1 = SkeletonDiscovery.skeleton_discovery(data, 0.05, fisherz, True, background_knowledge=bk)
+        cg_1 = SkeletonDiscovery.skeleton_discovery(data, 0.05, CIT(data, fisherz), True, background_knowledge=bk)
         assert cg_1.G.get_edge(cg_1.G.nodes[0], cg_1.G.nodes[3]) is None
 
     def test_pc_with_background_knowledge(self):
-        data_path = "data_linear_10.txt"
+        data_path = Path(__file__).with_name("data_linear_10.txt")
         data = np.loadtxt(data_path, skiprows=1)  # Import the file at data_path as data
         cg_without_background_knowledge = pc(data, 0.05, fisherz, True, 0,
                                              0)  # Run PC and obtain the estimated graph (CausalGraph object)
@@ -169,7 +194,7 @@ class TestPC(unittest.TestCase):
         assert cg_with_background_knowledge.G.is_directed_from_to(nodes[7], nodes[17])
 
     def test_mvpc_with_background_knowledge(self):
-        data_path = "data_linear_10.txt"
+        data_path = Path(__file__).with_name("data_linear_10.txt")
         data = np.loadtxt(data_path, skiprows=1)  # Import the file at data_path as data
         cg_without_background_knowledge = pc(data, 0.05, mv_fisherz, True, 0,
                                              0, mvpc=True)  # Run PC and obtain the estimated graph (CausalGraph object)
@@ -188,4 +213,29 @@ class TestPC(unittest.TestCase):
         assert cg_with_background_knowledge.G.get_edge(nodes[0], nodes[3]) is None
         assert cg_with_background_knowledge.G.is_directed_from_to(nodes[0], nodes[12])
 
+    def test_forbidden_edge_does_not_create_collider(self):
+        # True DAG is X -> Y -> Z, so the CPDAG is X - Y - Z. Forbidding X - Z removes
+        # the edge without a separating set, which must not turn X - Y - Z into a
+        # collider (see #224).
+        dag = nx.DiGraph([(0, 1), (1, 2)])
+        for stable in (True, False):
+            cg = pc(np.zeros((1, 3)), 0.05, "d_separation", stable=stable, true_dag=dag,
+                    show_progress=False)
+            nodes = cg.G.get_nodes()
+            bk = BackgroundKnowledge()                 .add_forbidden_by_node(nodes[0], nodes[2])                 .add_forbidden_by_node(nodes[2], nodes[0])
+            cg = pc(np.zeros((1, 3)), 0.05, "d_separation", stable=stable, true_dag=dag,
+                    background_knowledge=bk, show_progress=False)
+            assert cg.G.is_undirected_from_to(nodes[0], nodes[1])
+            assert cg.G.is_undirected_from_to(nodes[1], nodes[2])
 
+    def test_forbidden_edge_keeps_collider(self):
+        # True DAG is X -> Y <- Z. X and Z are independent, so the collider is still
+        # found when X - Z is also forbidden.
+        dag = nx.DiGraph([(0, 1), (2, 1)])
+        cg = pc(np.zeros((1, 3)), 0.05, "d_separation", true_dag=dag, show_progress=False)
+        nodes = cg.G.get_nodes()
+        bk = BackgroundKnowledge()             .add_forbidden_by_node(nodes[0], nodes[2])             .add_forbidden_by_node(nodes[2], nodes[0])
+        cg = pc(np.zeros((1, 3)), 0.05, "d_separation", true_dag=dag,
+                background_knowledge=bk, show_progress=False)
+        assert cg.G.is_directed_from_to(nodes[0], nodes[1])
+        assert cg.G.is_directed_from_to(nodes[2], nodes[1])

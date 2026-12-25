@@ -44,7 +44,9 @@ Returns
 The causal order of fitted model, where n_features is the number of features.
 
 **model.adjacency_matrix_**: array-like, shape (n_features, n_features).
-The adjacency matrix B of fitted model, where n_features is the number of features.
+In the fitted matrix ``B``, entry ``B[i, j]`` is the coefficient of
+variable ``j`` in the equation for variable ``i``. For example, a nonzero
+``B[0, 3]`` represents the edge from variable 3 to variable 0.
 
 
 
@@ -67,10 +69,12 @@ Parameters
 
 **prior_knowledge**: array-like, shape (n_features, n_features), optional (default=None).
 Prior knowledge used for causal discovery, where ``n_features`` is the number of features.
-The elements of prior knowledge matrix are defined as follows:
-    - 0: :math:`x_i` does not have a directed path to :math:`x_j`
-    - 1: :math:`x_i` has a directed path to :math:`x_j`
-    - -1: No prior knowledge is available to know if either of the two cases above (0 or 1) is true.
+The entry ``prior_knowledge[j, i]`` describes a directed path from
+:math:`x_i` to :math:`x_j`.
+
+- ``0`` rules out a directed path.
+- ``1`` specifies that a directed path exists.
+- ``-1`` leaves the path unspecified.
 
 **apply_prior_knowledge_softly**: boolean, optional (default=False). If True, apply prior knowledge softly.
 
@@ -86,7 +90,9 @@ Returns
 The causal order of fitted model, where n_features is the number of features.
 
 **model.adjacency_matrix_**: array-like, shape (n_features, n_features).
-The adjacency matrix B of fitted model, where n_features is the number of features.
+In the fitted matrix ``B``, entry ``B[i, j]`` is the coefficient of
+variable ``j`` in the equation for variable ``i``. For example, a nonzero
+``B[0, 3]`` represents the edge from variable 3 to variable 0.
 
 
 
@@ -172,7 +178,9 @@ Returns
 """"""""""""""""""""""""""""""""""""
 
 **model.adjacency_matrix_**: array-like, shape (n_features, n_features).
-The adjacency matrix B of fitted model, where n_features is the number of features.
+A finite nonzero entry ``B[i, j]`` gives the coefficient for the edge
+from variable ``j`` to variable ``i``. RCD sets entries to ``NaN`` for
+pairs it identifies as sharing a latent confounder.
 
 **model.ancestors_list_**: array-like, shape (n_features).
 The list of causal ancestors sets, where n_features is the number of features.
