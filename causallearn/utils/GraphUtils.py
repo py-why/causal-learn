@@ -29,6 +29,9 @@ class GraphUtils:
             return True
 
         edgenode_deque = deque([])
+        # Each edge needs to be expanded only once in each direction. Without this the
+        # search goes round a cycle of the skeleton for ever when node2 is not reachable.
+        visited = set()
 
         for edge in graph.get_node_edges(node1):
             if edge.get_distal_node(node1) == node2:
@@ -48,7 +51,15 @@ class GraphUtils:
                 if self.reachable(edge, edge2, node_a, z, graph):
                     if node_c == node2:
                         return True
-                    else:
+
+                    state = (
+                        graph.node_map[node_b],
+                        graph.node_map[node_c],
+                        edge2.get_proximal_endpoint(node_b).value,
+                        edge2.get_proximal_endpoint(node_c).value,
+                    )
+                    if state not in visited:
+                        visited.add(state)
                         edgenode_deque.append((edge2, node_b))
 
         return False
