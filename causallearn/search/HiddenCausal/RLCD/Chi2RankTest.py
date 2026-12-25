@@ -102,7 +102,7 @@ class Chi2RankTest(object):
 
         dfreedom = (p-r) * (q-r)
         criticalValue = chi2.ppf(1-alpha, dfreedom)
-        p = 1 - chi2.cdf(testStat, dfreedom)
+        p = chi2.sf(testStat, dfreedom)
         if_fail_to_reject = testStat<=criticalValue
 
         # due to numerical errors comparing criticalValue with testStat is more accurate 

@@ -131,7 +131,7 @@ class RCIT(object):
                 i_Cov = pinv(Cov)
 
                 sta = r * (np.dot(Cxy_z.flatten(), np.dot(i_Cov, Cxy_z.flatten())))
-                p = 1 - chi2.cdf(sta, Cxy_z.size)
+                p = chi2.sf(sta, Cxy_z.size)
 
             else:
                 eigenvalues, eigenvectors = np.linalg.eigh(Cov)
@@ -311,7 +311,7 @@ class RIT(object):
                 i_Cov = pinv(Cov)
 
                 sta = r * (np.dot(Cxy.flatten(), np.dot(i_Cov, Cxy.flatten())))
-                p = 1 - chi2.cdf(sta, Cxy.size)
+                p = chi2.sf(sta, Cxy.size)
 
             else:
                 eigenvalues, eigenvectors = np.linalg.eigh(Cov)

@@ -184,7 +184,7 @@ def determinantTest(S, I, J, n):
     detMean = determinantMean(S, I, J, n)
     detVar = determinantVariance(S, I, J, n)
     zStat = abs(detMean) / sqrt(detVar)
-    pValue = (1 - norm.cdf(zStat)) * 2
+    pValue = norm.sf(zStat) * 2
     return pValue
 
 
