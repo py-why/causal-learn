@@ -3,10 +3,12 @@ import sys
 sys.path.append("")
 import unittest
 
+from causallearn.graph.Dag import Dag
 from causallearn.graph.Edge import Edge
 from causallearn.graph.Endpoint import Endpoint
 from causallearn.graph.GeneralGraph import GeneralGraph
 from causallearn.graph.GraphNode import GraphNode
+from causallearn.graph.NodeType import NodeType
 from causallearn.graph.SHD import SHD
 from causallearn.utils.GraphUtils import GraphUtils
 
@@ -20,6 +22,28 @@ class TestGraphUtils(unittest.TestCase):
     @staticmethod
     def add_edge(graph, node1, node2, endpoint1, endpoint2):
         graph.add_edge(Edge(node1, node2, endpoint1, endpoint2))
+
+    def test_latent_common_cause_is_not_a_separator(self):
+        for graph_type in (GeneralGraph, Dag):
+            with self.subTest(graph=graph_type.__name__):
+                x, y, u = [GraphNode(name) for name in ("X", "Y", "U")]
+                u.set_node_type(NodeType.LATENT)
+                graph = graph_type([x, y, u])
+                graph.add_directed_edge(u, x)
+                graph.add_directed_edge(u, y)
+
+                self.assertIsNone(graph.get_sepset(x, y))
+
+    def test_sepset_through_latent_node(self):
+        x, y, u, z = [GraphNode(name) for name in ("X", "Y", "U", "Z")]
+        u.set_node_type(NodeType.LATENT)
+        graph = Dag([x, y, u, z])
+        graph.add_directed_edge(u, x)
+        graph.add_directed_edge(u, z)
+        graph.add_directed_edge(z, y)
+
+        self.assertEqual(graph.get_sepset(x, y), [z])
+        self.assertEqual(graph.get_sepset(y, x), [z])
 
     def test_identical_graphs_with_empty_pair(self):
         nodes, graph1, graph2 = self.graphs()
