@@ -50,10 +50,13 @@ and n_features is the number of features.
               - ":ref:`local_score_CV_multi <Generalized score with cross validation>`": Generalized score with cross validation for data with multi-dimensional variables [2]_.
               - ":ref:`local_score_marginal_multi <Generalized score with marginal likelihood>`": Generalized score with marginal likelihood for data with multi-dimensional variables [2]_.
 
-**parameters**: Needed when using CV likelihood. Default: None.
+**parameters**: Needed when using CV likelihood. Optional for the BDeu score. Default: None.
               - parameters['kfold']: k-fold cross validation.
               - parameters['lambda']: regularization parameter.
               - parameters['dlabel']: for variables with multi-dimensions, indicate which dimensions belong to the i-th variable.
+              - parameters['sample_prior']: sample prior of the BDeu score. Default: 1.
+              - parameters['structure_prior']: structure prior of the BDeu score. Default: 1.
+              - parameters['r_i_map']: number of states of each variable for the BDeu score. Default: number of distinct values in the data.
 
 
 

@@ -56,10 +56,13 @@ and n_features is the number of features.
 
 **maxP**: Allowed maximum number of parents when searching the graph. Default: None.
 
-**parameters**: Needed when using CV likelihood. Default: None.
+**parameters**: Needed when using CV likelihood. Optional for the BDeu score. Default: None.
               - parameters['kfold']: k-fold cross validation.
               - parameters['lambda']: regularization parameter.
               - parameters['dlabel']: for variables with multi-dimensions, indicate which dimensions belong to the i-th variable.
+              - parameters['sample_prior']: sample prior of the BDeu score. Default: 1.
+              - parameters['structure_prior']: structure prior of the BDeu score. Default: 1.
+              - parameters['r_i_map']: number of states of each variable for the BDeu score. Default: number of distinct values in the data.
 
 
 

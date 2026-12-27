@@ -157,24 +157,24 @@ def local_score_BDeu(Data: ndarray, i: int, PAi: List[int], parameters=None) -> 
     i: current index
     PAi: parent indexes
     parameters:
-                 sample_prior: sample prior
-                 structure_prior: structure prior
+                 sample_prior: sample prior (default: 1)
+                 structure_prior: structure prior (default: 1)
                  r_i_map: number of states of the finite random variable X_{i}
+                          (default: number of distinct values in the data)
 
     Returns
     -------
     score: local BDeu score
     """
     if parameters is None:
-        sample_prior = 1  # default sample_prior = 1
-        structure_prior = 1  # default structure_prior = 1
+        parameters = {}
+    sample_prior = parameters.get("sample_prior", 1)
+    structure_prior = parameters.get("structure_prior", 1)
+    r_i_map = parameters.get("r_i_map")
+    if r_i_map is None:
         r_i_map = {
             i: len(np.unique(np.asarray(Data[:, i]))) for i in range(Data.shape[1])
         }
-    else:
-        sample_prior = parameters["sample_prior"]
-        structure_prior = parameters["structure_prior"]
-        r_i_map = parameters["r_i_map"]
 
     # calculate q_{i}
     q_i = 1
