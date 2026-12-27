@@ -21,9 +21,9 @@ Parameters
 **PAi**: parent indexes.
 
 **parameters**:
-               - sample_prior: sample prior.
-               - structure_prior: structure prior.
-               - r_i_map: number of states of the finite random variable 'X_{i}'.
+               - sample_prior: sample prior. Default: 1.
+               - structure_prior: structure prior. Default: 1.
+               - r_i_map: number of states of the finite random variable 'X_{i}'. Default: number of distinct values in the data.
 
 Returns
 -----------------

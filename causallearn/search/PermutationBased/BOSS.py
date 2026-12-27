@@ -41,6 +41,11 @@ def boss(
                   parameters['lambda']: regularization parameter
                   parameters['dlabel']: for variables with multi-dimensions,
                                indicate which dimensions belong to the i-th variable.
+                 when using the BDeu score (missing entries use the defaults),
+                  parameters['sample_prior']: sample prior (default: 1)
+                  parameters['structure_prior']: structure prior (default: 1)
+                  parameters['r_i_map']: number of states of each variable
+                               (default: number of distinct values in the data).
     verbose : whether to print the time cost and verbose output of the algorithm.
 
     Returns
@@ -111,7 +116,7 @@ def boss(
     elif score_func == "local_score_BDeu":
         # BDeu score
         localScoreClass = LocalScoreClass(
-            data=X, local_score_fun=local_score_BDeu, parameters=None
+            data=X, local_score_fun=local_score_BDeu, parameters=parameters
         )
     else:
         raise Exception("Unknown function!")

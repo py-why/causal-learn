@@ -33,6 +33,11 @@ def ges(
                   parameters['lambda']: regularization parameter
                   parameters['dlabel']: for variables with multi-dimensions,
                                indicate which dimensions belong to the i-th variable.
+                 when using the BDeu score (missing entries use the defaults),
+                  parameters['sample_prior']: sample prior (default: 1)
+                  parameters['structure_prior']: structure prior (default: 1)
+                  parameters['r_i_map']: number of states of each variable
+                               (default: number of distinct values in the data).
     cov : covariance matrix (numpy ndarray), shape (n_features, n_features). If provided together with n,
           used directly instead of computing from X. Only valid for BIC-based score functions.
     n : sample size (int). Required when cov is provided.
@@ -193,7 +198,7 @@ def ges(
             maxP = n_features
         N = n_features
         localScoreClass = LocalScoreClass(
-            data=X, local_score_fun=local_score_BDeu, parameters=None
+            data=X, local_score_fun=local_score_BDeu, parameters=parameters
         )
 
     else:
