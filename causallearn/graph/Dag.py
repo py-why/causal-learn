@@ -728,10 +728,6 @@ class Dag(GeneralGraph):
     def is_time_lag_model(self):
         return False
 
-    # Returns the nodes in the sepset of node1 and node2.
-    def get_sepset(self, node1, node2):
-        return GraphUtils.get_sepset(node1, node2, self)
-
     # Sets the list of nodes for this graph.
     def set_nodes(self, nodes):
         if len(nodes) != self.num_vars:

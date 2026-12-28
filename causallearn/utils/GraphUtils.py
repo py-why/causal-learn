@@ -182,7 +182,7 @@ class GraphUtils:
 
         path.append(b)
 
-        if b.get_node_type == NodeType.LATENT or b in z:
+        if b.get_node_type() == NodeType.LATENT or b in z:
             pass_nodes = self.get_pass_nodes(a, b, z, graph, None)
 
             for c in pass_nodes:
