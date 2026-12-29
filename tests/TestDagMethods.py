@@ -925,6 +925,25 @@ class TestDagMethods(unittest.TestCase):
 
         self.assertTrue(dag.exists_trek(node1, node4))
 
+    def test_eq(self):
+        def make_dag(node_names, edges):
+            dag = Dag([GraphNode(name) for name in node_names])
+            for tail, head in edges:
+                dag.add_directed_edge(dag.get_node(tail), dag.get_node(head))
+            return dag
+
+        dag = make_dag(["X2", "X10", "X1"], [("X2", "X10")])
+        other_order = make_dag(["X1", "X10", "X2"], [("X2", "X10")])
+
+        self.assertEqual(dag, other_order)
+        self.assertEqual(hash(dag), hash(other_order))
+        self.assertNotEqual(dag, make_dag(["X2", "X10", "X1"], [("X10", "X2")]))
+        self.assertNotEqual(dag, make_dag(["P", "Q", "R"], [("P", "Q")]))
+
+        # comparing must not change the graphs
+        self.assertEqual(dag.get_node_names(), ["X2", "X10", "X1"])
+        self.assertEqual([str(edge) for edge in dag.get_graph_edges()], ["X2 --> X10"])
+
 
 if __name__ == '__main__':
     unittest.main()
