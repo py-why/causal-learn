@@ -198,15 +198,10 @@ class Dag(GeneralGraph):
     # an undirected edge, then in the second graph there must also be two
     # directed edges and one undirected edge between nodes A and B.
     def __eq__(self, other):
+        return isinstance(other, Dag) and super().__eq__(other)
 
-        if isinstance(other, Dag):
-            sorted_list = self.nodes.sort()
-            if sorted_list == other.nodes.sort() and np.array_equal(self.graph, other.graph):
-                return True
-            else:
-                return False
-        else:
-            return False
+    def __hash__(self) -> int:
+        return super().__hash__()
 
     # Returns a mutable list of nodes adjacent to the given node.
     def get_adjacent_nodes(self, node):
@@ -313,7 +308,7 @@ class Dag(GeneralGraph):
         node_names = []
 
         for node in self.nodes:
-            node_names.append(node.get_name)
+            node_names.append(node.get_name())
 
         return node_names
 
