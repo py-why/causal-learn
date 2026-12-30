@@ -70,6 +70,14 @@ class TestGranger(unittest.TestCase):
         np.testing.assert_array_equal(np.round(p_value_matrix, 4), p_value_matrix_truth)
         np.testing.assert_array_equal(adj_matrix, adj_matrix_truth)
 
+    def test_granger_significance_uses_unrounded_p_value(self):
+        # Rounding the lag-one p-value to 0.0006 would create a spurious edge.
+        model = Granger(maxlag=1, significance_level=0.00061)
+        p_values, adjacency = model.granger_test_2d(self.syn_data_2d())
+
+        self.assertEqual(adjacency[1, 0], 0)
+        self.assertAlmostEqual(p_values[1, 0], 0.000630675, places=9)
+
     # example2
     # for data with multi-dimensional variables, granger lasso regression.
     def test_granger_lasso(self):
