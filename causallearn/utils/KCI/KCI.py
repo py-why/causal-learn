@@ -44,7 +44,7 @@ class KCI_UInd(object):
             'manual': set by users
         null_ss: sample size in simulating the null distribution
         approx: whether to use gamma approximation (default=True)
-        polyd: polynomial kernel degrees (default=1)
+        polyd: polynomial kernel degree (default=2)
         kwidthx: kernel width for data x (standard deviation sigma)
         kwidthy: kernel width for data y (standard deviation sigma)
         """
@@ -265,7 +265,7 @@ class KCI_CInd(object):
         null_ss: sample size in simulating the null distribution
         use_gp: whether use gaussian process to determine kernel width for z
         approx: whether to use gamma approximation (default=True)
-        polyd: polynomial kernel degrees (default=1)
+        polyd: polynomial kernel degree (default=2)
         kwidthx: kernel width for data x (standard deviation sigma, default None)
         kwidthy: kernel width for data y (standard deviation sigma)
         kwidthz: kernel width for data z (standard deviation sigma)
