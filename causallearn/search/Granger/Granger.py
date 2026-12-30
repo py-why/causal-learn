@@ -51,7 +51,7 @@ class Granger(object):
                 if r != c:
                     test_result = grangercausalitytests(data[:, [r, c]], maxlag=self.maxlag, **options)
                     for i in range(self.maxlag):
-                        p_value_matrix[r, c+dim*i] = round(test_result[i + 1][0][self.test][1], 4)
+                        p_value_matrix[r, c+dim*i] = test_result[i + 1][0][self.test][1]
         adj_matrix = p_value_matrix < self.significance_level
         return p_value_matrix, adj_matrix*1
 
