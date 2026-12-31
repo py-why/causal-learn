@@ -94,7 +94,7 @@ def skeleton_discovery(
                             cg.G.remove_edge(edge2)
                         # The edge is removed because of the background knowledge, not
                         # because a separating set was found, so no sepset is recorded
-                        break
+                        continue
                     else:
                         edge_removal.append((x, y))  # after all conditioning sets at
                         edge_removal.append((y, x))  # depth l have been considered
