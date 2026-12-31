@@ -21,6 +21,7 @@ from .utils_simulate_data import simulate_discrete_data, simulate_linear_continu
 # We are not sure if the results are completely "correct" (reflect ground truth graph) or not. #
 # So if you find your tests failed, it means that your modified code is logically inconsistent #
 # with the code as of 5918419, but not necessarily means that your code is "wrong".            #
+# The hepar2 chi-square benchmark was updated to avoid a directed cycle.                       #
 # If you are sure that your modification is "correct" (e.g. fixed some bugs in 5918419),       #
 # please report it to us. We will then modify these benchmark results accordingly. Thanks :)   #
 ######################################### Test Notes ###########################################
@@ -76,7 +77,7 @@ BENCHMARK_TXTFILE_TO_MD5 = {
     "tests/TestData/bnlearn_discrete_10000/benchmark_returned_results/child_pc_chisq_0.05_stable_0_-1.txt": "6af09c1c7b953f0afc250a9d52d57f9a",
     "tests/TestData/bnlearn_discrete_10000/benchmark_returned_results/earthquake_pc_chisq_0.05_stable_0_-1.txt": "36a1ff0ad26a60f3149b7a09485cf192",
     "tests/TestData/bnlearn_discrete_10000/benchmark_returned_results/hailfinder_pc_chisq_0.05_stable_0_-1.txt": "052841152799b8e90b8bffae802c88e8",
-    "tests/TestData/bnlearn_discrete_10000/benchmark_returned_results/hepar2_pc_chisq_0.05_stable_0_-1.txt": "594638c6173b4a7b1f987024076da9e8",
+    "tests/TestData/bnlearn_discrete_10000/benchmark_returned_results/hepar2_pc_chisq_0.05_stable_0_-1.txt": "ea5d37444f1ee6bc97f4217b4732cc52",
     "tests/TestData/bnlearn_discrete_10000/benchmark_returned_results/insurance_pc_chisq_0.05_stable_0_-1.txt": "26f8915f9a070746aece1b8ce82754de",
     "tests/TestData/bnlearn_discrete_10000/benchmark_returned_results/sachs_pc_chisq_0.05_stable_0_-1.txt": "bd648b70501bf122c800ea282aca000c",
     "tests/TestData/bnlearn_discrete_10000/benchmark_returned_results/survey_pc_chisq_0.05_stable_0_-1.txt": "aa86bae4be714cdaf381772e59b18f92",
