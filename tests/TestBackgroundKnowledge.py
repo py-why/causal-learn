@@ -1,4 +1,5 @@
 import unittest
+from itertools import product
 from pathlib import Path
 
 import networkx as nx
@@ -173,6 +174,22 @@ class TestPC(unittest.TestCase):
             .add_forbidden_by_node(cg_1.G.nodes[3], cg_1.G.nodes[0])
         cg_1 = SkeletonDiscovery.skeleton_discovery(data, 0.05, CIT(data, fisherz), True, background_knowledge=bk)
         assert cg_1.G.get_edge(cg_1.G.nodes[0], cg_1.G.nodes[3]) is None
+
+    def test_skeleton_discovery_continues_after_forbidden_edge(self):
+        data = np.array(list(product((0, 1), repeat=4)))
+        bk = BackgroundKnowledge()
+        first = GraphNode("X1")
+        for name in ("X2", "X3", "X4"):
+            other = GraphNode(name)
+            bk.add_forbidden_by_node(first, other).add_forbidden_by_node(other, first)
+
+        for stable in (True, False):
+            with self.subTest(stable=stable):
+                cg = SkeletonDiscovery.skeleton_discovery(
+                    data, 0.05, CIT(data, fisherz), stable=stable,
+                    background_knowledge=bk, show_progress=False,
+                )
+                self.assertEqual(cg.G.get_graph_edges(), [])
 
     def test_pc_with_background_knowledge(self):
         data_path = Path(__file__).with_name("data_linear_10.txt")
