@@ -320,3 +320,30 @@ class TestFCI(unittest.TestCase):
         for edge in g.get_graph_edges():
             assert edge.get_endpoint1() == Endpoint.TAIL
             assert edge.get_endpoint2() == Endpoint.TAIL
+
+    def test_rule5_ends_of_the_path_must_be_uncovered(self):
+        # There is no unshielded collider, and X2 is adjacent to every other node, so no circle path
+        # around a cycle is uncovered. The data fix no mark at all.
+        dag = DiGraph([(1, 0), (1, 2), (1, 3), (1, 4), (2, 0), (2, 3), (3, 4)])
+        _, edges = fci(np.zeros((10, 5)), d_separation, true_dag=dag, show_progress=False)
+        self.assertEqual(len(edges), 7)
+        for edge in edges:
+            self.assertEqual(edge.get_endpoint1(), Endpoint.CIRCLE)
+            self.assertEqual(edge.get_endpoint2(), Endpoint.CIRCLE)
+
+    def test_rule5_ring_with_hub(self):
+        # The ring 1-2-3-4-5 has no chord, so R5 orients it. The hub 0 covers every other circle path,
+        # and node 6 hangs off the ring, so their edges stay as they are.
+        nodes = [GraphNode(str(i)) for i in range(7)]
+        ring = [(1, 2), (2, 3), (3, 4), (4, 5), (5, 1)]
+        other = [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (1, 6)]
+        g = GeneralGraph(nodes)
+        for i, j in ring + other:
+            g.add_edge(Edge(nodes[i], nodes[j], Endpoint.CIRCLE, Endpoint.CIRCLE))
+
+        self.assertTrue(ruleR5(g, changeFlag=False))
+
+        for pairs, mark in ((ring, Endpoint.TAIL), (other, Endpoint.CIRCLE)):
+            for i, j in pairs:
+                self.assertEqual(g.get_endpoint(nodes[i], nodes[j]), mark)
+                self.assertEqual(g.get_endpoint(nodes[j], nodes[i]), mark)

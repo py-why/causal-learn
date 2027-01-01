@@ -130,41 +130,34 @@ def existsUncoveredPdPath(node_from: Node, node_next: Node, node_to: Node, G: Gr
 
     return False
 
-def GetUncoveredCirclePath(node_from: Node, node_to: Node, G: Graph, exclude_node: List[Node]) -> Generator[Node] | None:
+def GetUncoveredCirclePath(node_from: Node, node_next: Node, node_to: Node, G: Graph) -> Generator[List[Node]]:
+    """
+    Yields uncovered circle paths of the form <node_from, node_next, ..., node_to>.
+
+    Whether a path stays uncovered when it is extended depends on its last two nodes, so the search marks
+    steps between two nodes as visited, not single nodes.
+    """
     Q = Queue()
-    V = set()
-
-    path = [node_from]
-
-    for node_u in G.get_adjacent_nodes(node_from):
-        if node_u in exclude_node:
-            continue
-        edge = G.get_edge(node_from, node_u)
-        node_c = traverseCircle(node_from, edge)
-
-        if node_c is None or node_c in exclude_node:
-            continue
-
-        if not V.__contains__(node_c):
-            V.add(node_c)
-            Q.put((node_c, path + [node_c]))
+    V = {(node_from, node_next)}
+    Q.put([node_from, node_next])
 
     while not Q.empty():
-        node_t, path = Q.get_nowait()
-        if node_t == node_to and is_uncovered_path(path, G):
+        path = Q.get_nowait()
+        node_s, node_t = path[-2:]
+        if node_t == node_to:
             yield path
+            continue
 
         for node_u in G.get_adjacent_nodes(node_t):
-            edge = G.get_edge(node_t, node_u)
-            node_c = traverseCircle(node_t, edge)
+            if node_u in (node_from, node_s) or G.is_adjacent_to(node_s, node_u):
+                continue
+            node_c = traverseCircle(node_t, G.get_edge(node_t, node_u))
 
-            if node_c is None or node_c in exclude_node:
+            if node_c is None or (node_t, node_c) in V:
                 continue
 
-            if not V.__contains__(node_c):
-                V.add(node_c)
-                Q.put((node_c, path + [node_c]))
-
+            V.add((node_t, node_c))
+            Q.put(path + [node_c])
 
 
 def existOnePathWithPossibleParents(previous, node_w: Node, node_x: Node, node_b: Node, graph: Graph) -> bool:
@@ -496,9 +489,8 @@ def ruleR5(graph: Graph, changeFlag: bool,
     by Jiji Zhang, 2008, "On the completeness of orientation rules for causal discovery in the presence of latent confounders and selection bias"]
 
     This function orients any edge that is part of an uncovered circle path between two nodes A and B,
-    if such a path exists. The path must start and end with a circle edge and must be uncovered, i.e. the
-    nodes on the path must not be adjacent to A or B. The orientation of the edges on the path is set to
-    double tail.
+    if such a path A, C, ..., D, B exists. The whole path, including its two ends, must be uncovered, A must not be
+    adjacent to D and B must not be adjacent to C. The orientation of the edges on the path is set to double tail.
     """
     nodes = graph.get_nodes()
     def orient_on_path_helper(path, node_A, node_B):
@@ -535,34 +527,31 @@ def ruleR5(graph: Graph, changeFlag: bool,
                 a_node_idx = graph.node_map[node_A]
                 b_node_idx = graph.node_map[node_B]
                 a_adj_nodes = graph.get_adjacent_nodes(node_A)
-                b_adj_nodes = graph.get_adjacent_nodes(node_B)
                 
-                # get the adjacent nodes with circle edges of A and B
+                # get the adjacent nodes with circle edges of A
                 a_circle_adj_nodes_set = [node for node in a_adj_nodes if graph.node_map[node] != a_node_idx and graph.node_map[node]!= b_node_idx
                                             and graph.get_endpoint(node, node_A) == Endpoint.CIRCLE and graph.get_endpoint(node_A, node) == Endpoint.CIRCLE]
-                b_circle_adj_nodes_set = [node for node in b_adj_nodes if graph.node_map[node] != a_node_idx and graph.node_map[node]!= b_node_idx 
-                                          and graph.get_endpoint(node, node_B) == Endpoint.CIRCLE and graph.get_endpoint(node_B, node) == Endpoint.CIRCLE]
 
-                #  get the adjacent nodes with circle edges of A and B that is non adjacent to B and A, respectively
+                #  get the adjacent nodes with circle edges of A that is non adjacent to B
                 for node_C in a_circle_adj_nodes_set:
                     if graph.is_adjacent_to(node_B, node_C):
                         continue
-                    for node_D in b_circle_adj_nodes_set:
-                        if graph.is_adjacent_to(node_A, node_D):
-                            continue
-                        paths = GetUncoveredCirclePath(node_from=node_C, node_to=node_D, G=graph, exclude_node=[node_A, node_B]) # get the uncovered circle path between C and D, excluding A and B
-                        found_paths_between_AB.append(paths)
+                    # get the uncovered circle path from A to B that starts with A o-o C
+                    paths = GetUncoveredCirclePath(node_from=node_A, node_next=node_C, node_to=node_B, G=graph)
+                    found_paths_between_AB.append(paths)
 
                 # Orient the uncovered circle path between A and B
                 for paths in found_paths_between_AB:                    
                     for path in paths:
+                        if graph.is_adjacent_to(node_A, path[-2]):  # A and D must not be adjacent
+                            continue
                         changeFlag = True
                         if verbose:
                             print("Find uncovered circle path between A and B: " + graph.get_edge(node_A, node_B).__str__())
                         edge = graph.get_edge(node_A, node_B)
                         graph.remove_edge(edge)
                         graph.add_edge(Edge(node_A, node_B, Endpoint.TAIL, Endpoint.TAIL))
-                        orient_on_path_helper(path, node_A, node_B)
+                        orient_on_path_helper(path[1:-1], node_A, node_B)
 
     return changeFlag
 
