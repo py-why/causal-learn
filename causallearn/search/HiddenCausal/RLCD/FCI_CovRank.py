@@ -92,7 +92,7 @@ def getPossibleDsep(node_x: Node, node_y: Node, graph: Graph, maxPathLength: int
     e = None
     distance = 0
 
-    adjacentNodes = set(graph.get_adjacent_nodes(node_x))
+    adjacentNodes = graph.get_adjacent_nodes(node_x)
 
     for node_b in adjacentNodes:
         if node_b == node_y:

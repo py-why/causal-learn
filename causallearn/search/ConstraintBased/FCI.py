@@ -196,7 +196,7 @@ def getPossibleDsep(node_x: Node, node_y: Node, graph: Graph, maxPathLength: int
     e = None
     distance = 0
 
-    adjacentNodes = set(graph.get_adjacent_nodes(node_x))
+    adjacentNodes = graph.get_adjacent_nodes(node_x)
 
     for node_b in adjacentNodes:
         if node_b == node_y:
@@ -836,10 +836,10 @@ def find_possible_children(graph: Graph, parent_node, en_nodes=None):
         nodes = graph.get_nodes()
         en_nodes = [node for node in nodes if graph.node_map[node] != graph.node_map[parent_node]]
 
-    potential_child_nodes = set()
+    potential_child_nodes = []
     for potential_node in en_nodes:
         if is_possible_parent(graph, potential_parent_node=parent_node, child_node=potential_node):
-            potential_child_nodes.add(potential_node)
+            potential_child_nodes.append(potential_node)
 
     return potential_child_nodes
 

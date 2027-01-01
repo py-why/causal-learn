@@ -4,6 +4,7 @@ import random
 import sys
 import time
 import unittest
+from unittest.mock import patch
 
 from networkx import DiGraph, erdos_renyi_graph, is_directed_acyclic_graph
 import numpy as np
@@ -150,6 +151,31 @@ class TestFCI(unittest.TestCase):
         for child in (x, y):
             self.assertEqual(graph.get_endpoint(child, a), Endpoint.CIRCLE)
             self.assertEqual(graph.get_endpoint(a, child), Endpoint.CIRCLE)
+
+    def test_result_does_not_depend_on_node_hash_order(self):
+        # Python randomizes string hashes per process, which changes the iteration order of sets of
+        # nodes. The first data set exercises getPossibleDsep and the second one rule10.
+        def simulate(num_of_nodes, seed, num_of_samples=500):
+            rng = np.random.default_rng(seed)
+            edges = np.triu(rng.random((num_of_nodes, num_of_nodes)) < 3 / (num_of_nodes - 1), 1)
+            weights = edges * rng.uniform(0.4, 0.9, (num_of_nodes, num_of_nodes))
+            data = rng.normal(size=(num_of_samples, num_of_nodes))
+            for j in range(num_of_nodes):
+                data[:, j] += data[:, :j] @ weights[:j, j]
+            return data
+
+        for num_of_nodes, seed in ((7, 21), (8, 82)):
+            data = simulate(num_of_nodes, seed)
+            names = [f"X{i + 1}" for i in range(num_of_nodes)]
+            graphs = []
+            for order_seed in range(8):
+                order = np.random.default_rng(order_seed).permutation(num_of_nodes)
+                hashes = {name: int(position) for name, position in zip(names, order)}
+                with patch.object(GraphNode, "__hash__", lambda node: hashes[node.get_name()]):
+                    graph, _ = fci(data, fisherz, 0.05, show_progress=False)
+                graphs.append(graph.graph)
+            for graph in graphs[1:]:
+                np.testing.assert_array_equal(graph, graphs[0])
 
     def test_simple_test(self):
         data = np.empty(shape=(0, 4))
