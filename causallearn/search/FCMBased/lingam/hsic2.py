@@ -144,7 +144,7 @@ def hsic_gam(X=None, Y=None, alph=None, width_x=None, width_y=None, K=None, Kc=N
     bet = varHSIC * n / mHSIC
 
     if mode == "pvalue":
-        p_value = 1 - gamma.cdf(testStat, al, scale=bet)
+        p_value = gamma.sf(testStat, al, scale=bet)
         return p_value
 
     thresh = gamma.ppf(1 - alph, al, scale=bet)[0][0]

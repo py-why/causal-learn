@@ -265,7 +265,7 @@ class BottomUpParceLiNGAM():
 
                 if fisher_stat > max_p_stat:
                     break
-            fisher_p = 1 - chi2.cdf(fisher_stat, df=2 * n_features)
+            fisher_p = chi2.sf(fisher_stat, df=2 * n_features)
 
         return fisher_p, fisher_stat
 
