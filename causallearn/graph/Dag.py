@@ -51,15 +51,10 @@ class Dag(GeneralGraph):
     def adjust_dpath(self, i, j):
         dpath = self.dpath
         dpath[j, i] = 1
-
-        for k in range(self.num_vars):
-            if dpath[i, k] == 1:
-                dpath[j, k] = 1
-
-            if dpath[k, j] == 1:
-                dpath[k, i] = 1
-
-        self.dpath = dpath
+        # Every ancestor of i can now reach every descendant of j.
+        ancestors = np.flatnonzero(dpath[i, :])
+        descendants = np.flatnonzero(dpath[:, j])
+        dpath[np.ix_(descendants, ancestors)] = 1
 
     def reconstitute_dpath(self, edges):
 
