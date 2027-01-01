@@ -1,9 +1,9 @@
 import os, json, codecs, time, hashlib
 import numpy as np
 import pandas as pd
-from math import log, sqrt
+from math import erfc, log, sqrt
 from collections.abc import Iterable
-from scipy.stats import chi2, norm
+from scipy.stats import chi2
 
 from causallearn.utils.KCI.KCI import KCI_CInd, KCI_UInd
 from causallearn.utils.FastKCI.FastKCI import FastKCI_CInd, FastKCI_UInd
@@ -232,7 +232,7 @@ class FisherZ(CIT_Base):
         if abs(r) >= 1: r = (1. - np.finfo(float).eps) * np.sign(r) # may happen when samplesize is very small or relation is deterministic
         Z = 0.5 * log((1 + r) / (1 - r))
         X = sqrt(self.sample_size - len(condition_set) - 3) * abs(Z)
-        p = 2 * norm.sf(abs(X))
+        p = erfc(abs(X) / sqrt(2))  # two-sided normal p-value, much faster than scipy.stats.norm
         self.pvalue_cache[cache_key] = p
         return p
 
@@ -496,7 +496,7 @@ class MV_FisherZ(CIT_Base):
         if abs(r) >= 1: r = (1. - np.finfo(float).eps) * np.sign(r) # may happen when samplesize is very small or relation is deterministic
         Z = 0.5 * log((1 + r) / (1 - r))
         X = sqrt(len(test_wise_deletion_XYcond_rows_index) - len(condition_set) - 3) * abs(Z)
-        p = 2 * norm.sf(abs(X))
+        p = erfc(abs(X) / sqrt(2))  # two-sided normal p-value, much faster than scipy.stats.norm
         self.pvalue_cache[cache_key] = p
         return p
 
