@@ -875,21 +875,10 @@ class GeneralGraph(Graph, ABC):
     # nodes of this graph together with the edges between them.
     def subgraph(self, nodes: List[Node]):
         subgraph = GeneralGraph(nodes)
-    
-        graph = self.graph
-    
-        nodes_to_delete = []
-    
-        for i in range(self.num_vars):
-            if not (self.nodes[i] in nodes):
-                nodes_to_delete.append(i)
-    
-        graph = np.delete(graph, nodes_to_delete, axis = 0)
-        graph = np.delete(graph, nodes_to_delete, axis = 1)
-    
-        subgraph.graph = graph
+        indices = [self.node_map[node] for node in nodes]
+        subgraph.graph = self.graph[np.ix_(indices, indices)]
         subgraph.reconstitute_dpath(subgraph.get_graph_edges())
-    
+
         return subgraph
 
     # Returns a string representation of the graph.

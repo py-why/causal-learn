@@ -618,18 +618,8 @@ class Dag(GeneralGraph):
     def subgraph(self, nodes):
 
         subgraph = Dag(nodes)
-
-        graph = self.graph
-
-        for i in range(self.num_vars):
-            if not (self.nodes[i] in nodes):
-                graph = np.delete(graph, (i), axis=0)
-
-        for i in range(self.num_vars):
-            if not (self.nodes[i] in nodes):
-                graph = np.delete(graph, (i), axis=1)
-
-        subgraph.graph = graph
+        indices = [self.node_map[node] for node in nodes]
+        subgraph.graph = self.graph[np.ix_(indices, indices)]
         subgraph.reconstitute_dpath(subgraph.get_graph_edges())
 
         return subgraph
